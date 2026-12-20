@@ -113,4 +113,28 @@ describe('restore from backup', () => {
     expect((await admin.del(`/api/admin/restore/${checked.body.id}`)).status).toBe(200);
     expect((await admin.post(`/api/admin/restore/${checked.body.id}`)).body.message).toMatch(/expired/);
   });
+
+  it('only takes a large upload from an admin, and only on the restore route', async () => {
+    const admin = await setupAdmin(app);
+    const co = await createLocation(admin, null, 'company', 'Co');
+    const manager = await invite(app, admin, co, 'manager', 'boss', 'editor');
+    const big = Buffer.alloc(2 * 1024 * 1024, 1);
+    const octets = { 'content-type': 'application/octet-stream' };
+
+    // Any other route keeps the usual size limit, whatever the content type says.
+    expect((await new Client(app).req('POST', '/api/auth/logout', big, octets)).status).toBe(413);
+    expect((await new Client(app).req('POST', '/api/auth/login', big, octets)).status).toBe(413);
+
+    // Refused for who is asking before the body is looked at: an upload over the restore limit
+    // would be 413 if it were read first.
+    const tooBig = { ...octets, 'content-length': String(600 * 1024 * 1024) };
+    expect((await new Client(app).req('POST', '/api/admin/restore', big, tooBig)).status).toBe(401);
+    expect((await manager.req('POST', '/api/admin/restore', big, tooBig)).status).toBe(403);
+    expect((await admin.req('POST', '/api/admin/restore', big, tooBig)).status).toBe(413);
+
+    // An admin's upload is still read, well past the usual limit.
+    const read = await upload(admin, big);
+    expect(read.status).toBe(400);
+    expect(read.body.message).toMatch(/not a database backup/);
+  });
 });

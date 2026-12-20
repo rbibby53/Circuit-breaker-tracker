@@ -152,7 +152,7 @@ HTTPS.
 stored. `loadTokenAuth` turns it into the owner's `AuthState` with `readOnly: true`.
 
 What a token may read is an **allowlist** (`READABLE`), minus access lists and invites
-(`UNREADABLE`), minus odd paths (`..`, encoded slashes). A new route is out of reach of tokens
+(`UNREADABLE`), minus odd paths (`..`, anything percent-encoded). A new route is out of reach of tokens
 until it is added there on purpose. When you add a read-only route that scripts would want, add
 it to `READABLE`, add a case to `apiTokens.test.ts`, and list it in [docs/api.md](api.md).
 

@@ -118,6 +118,10 @@ describe('API tokens', () => {
       '/api/panels/../admin/backup',
       '/api/panels/%2e%2e/admin/backup',
       '/api/panels/1%2f..%2f..%2fadmin%2fbackup',
+      // The router decodes a path before matching it, so these are the two routes above.
+      `/api/locations/${lab}/%61ccess`,
+      `/api/locations/${lab}/%69nvites`,
+      `/api/locations/${lab}/acces%73`,
       '/api/auth/config',
     ]) {
       expect((await read(token, url)).status, url).toBe(403);
