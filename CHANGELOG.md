@@ -17,6 +17,9 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 ### Changed
 
 - Dependencies are at their current releases, including `@fastify/static` 11.
+- The Docker image runs on Node 26, the current long-term-support release.
+- TypeScript 7 checks the code. ESLint still reads it with TypeScript 6, which is all
+  `typescript-eslint` supports so far.
 
 ## 1.7.0 — 2026-11-05
 

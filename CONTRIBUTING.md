@@ -10,7 +10,11 @@ For anything bigger than a small fix, open an issue first so we can agree on the
 
 ## Set up
 
-Requirements: Node 24 (22 or newer works) and pnpm 12 (`npm install -g pnpm@12`; the exact version is pinned in `package.json`).
+Requirements: Node 26 (22 or newer works) and pnpm 12 (`npm install -g pnpm@12`; the exact version is pinned in `package.json`).
+
+TypeScript is at two versions on purpose. The three packages type-check with TypeScript 7. The
+root `package.json` keeps TypeScript 6 only as the parser for `typescript-eslint`, which does not
+support 7 yet; move the root to 7 once it does.
 
 ```sh
 pnpm install
