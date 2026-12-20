@@ -4,6 +4,8 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+## 1.7.1 — 2026-12-20
+
 ### Security
 
 - **Large uploads are only read from an admin, and only on the restore route.** Every other
@@ -11,6 +13,10 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 - **API tokens refuse a percent-encoded path.** No route a token may read uses one.
 - **Log messages are always one line** in the text log: a line break in a name or a report
   message becomes a space.
+
+### Changed
+
+- Dependencies are at their current releases, including `@fastify/static` 11.
 
 ## 1.7.0 — 2026-11-05
 
