@@ -4,6 +4,14 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+### Security
+
+- **Large uploads are only read from an admin, and only on the restore route.** Every other
+  route keeps the usual 1 MB limit, and restore checks for an admin before it reads the file.
+- **API tokens refuse a percent-encoded path.** No route a token may read uses one.
+- **Log messages are always one line** in the text log: a line break in a name or a report
+  message becomes a space.
+
 ## 1.7.0 — 2026-11-05
 
 ### Added

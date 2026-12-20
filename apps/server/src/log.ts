@@ -33,7 +33,11 @@ export function formatLine(record: Record<string, unknown>): string {
   const extra = Object.entries(record)
     .filter(([k, v]) => !HIDDEN.has(k) && v !== undefined)
     .map(([k, v]) => `${k}=${fieldText(v)}`);
-  let line = `${localTime(time)} ${level} ${String(record.msg ?? '')}${extra.length ? `  ${extra.join(' ')}` : ''}`;
+  // Messages carry text people typed (names, report messages). A line break in one would start
+  // what reads as a new log line, so control characters become spaces.
+  // eslint-disable-next-line no-control-regex
+  const msg = String(record.msg ?? '').replace(/[\x00-\x1f\x7f]+/g, ' ');
+  let line = `${localTime(time)} ${level} ${msg}${extra.length ? `  ${extra.join(' ')}` : ''}`;
   const err = record.err as { message?: string; stack?: string } | undefined;
   if (err) {
     const stack = err.stack ?? err.message ?? String(err);

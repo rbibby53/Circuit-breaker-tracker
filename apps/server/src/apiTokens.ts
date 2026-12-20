@@ -21,8 +21,12 @@ const READABLE =
 /** Who has access to a place, and its invite links. */
 const UNREADABLE = /^\/api\/locations\/[^/]+\/(access|invites)(\/|$)/;
 
-/** Dot segments and encoded slashes. No route uses them, so they are refused rather than left to the router. */
-const ODD = /(^|\/)\.\.?(\/|$)|%2e|%2f|%5c|\\/i;
+/**
+ * Dot segments and anything percent-encoded. No route uses them, so they are refused rather than
+ * left to the router, which decodes a path before matching it: /api/locations/1/%61ccess is
+ * /api/locations/1/access to the router, but not to the lists above.
+ */
+const ODD = /(^|\/)\.\.?(\/|$)|%|\\/;
 
 export const tokenCanRead = (path: string): boolean => READABLE.test(path) && !UNREADABLE.test(path) && !ODD.test(path);
 

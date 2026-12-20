@@ -139,11 +139,9 @@ export function adminRoutes(app: FastifyInstance, db: DB, config: Config, backup
 
   // ---- Restore: upload and check a backup, then apply it once the admin confirms ----------
 
-  app.addContentTypeParser(
-    'application/octet-stream',
-    { parseAs: 'buffer', bodyLimit: MAX_RESTORE_BYTES },
-    (_req, body, done) => done(null, body),
-  );
+  // No size limit of its own: the parser is shared by every route, so it keeps the server's
+  // usual limit, and only the upload route below raises it.
+  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
 
   const pendingFile = (id: string) => {
     if (!/^[a-f0-9]{32}$/.test(id)) throw badRequest('Unknown upload.');
@@ -157,23 +155,31 @@ export function adminRoutes(app: FastifyInstance, db: DB, config: Config, backup
     }
   };
 
-  app.post('/api/admin/restore', { bodyLimit: MAX_RESTORE_BYTES }, async (req): Promise<RestoreUpload> => {
-    requireAdmin(requireAuth(req));
-    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-      throw badRequest('Choose a backup file to upload.');
-    }
-    fs.mkdirSync(config.dataDir, { recursive: true });
-    removeStaleUploads();
-    const id = randomBytes(16).toString('hex');
-    const file = pendingFile(id);
-    fs.writeFileSync(file, req.body);
-    try {
-      return { id, summary: inspectBackup(file) };
-    } catch (err) {
-      fs.rmSync(file, { force: true });
-      throw err;
-    }
-  });
+  app.post(
+    '/api/admin/restore',
+    {
+      bodyLimit: MAX_RESTORE_BYTES,
+      // Before the body is read, so only an admin can make the server take in a large upload.
+      onRequest: async (req) => requireAdmin(requireAuth(req)),
+    },
+    async (req): Promise<RestoreUpload> => {
+      requireAdmin(requireAuth(req));
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        throw badRequest('Choose a backup file to upload.');
+      }
+      fs.mkdirSync(config.dataDir, { recursive: true });
+      removeStaleUploads();
+      const id = randomBytes(16).toString('hex');
+      const file = pendingFile(id);
+      fs.writeFileSync(file, req.body);
+      try {
+        return { id, summary: inspectBackup(file) };
+      } catch (err) {
+        fs.rmSync(file, { force: true });
+        throw err;
+      }
+    },
+  );
 
   app.post('/api/admin/restore/:id', async (req, reply) => {
     const auth = requireAuth(req);

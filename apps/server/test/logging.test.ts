@@ -34,6 +34,18 @@ describe('log lines', () => {
     expect(withErr.split('\n')).toEqual([expect.stringMatching(/ERROR Boom$/), '    Error: bad', '    at x (y.ts:1)']);
   });
 
+  it('keeps a message with line breaks on one line, so typed text cannot fake a log line', () => {
+    const line = formatLine({
+      level: 30,
+      time: 0,
+      msg: 'Problem reported: x\r\n2026-10-11 14:06:41 INFO  Signed in: admin (password) from 10.0.0.5\u001b[2J',
+    });
+    expect(line.split('\n')).toHaveLength(1);
+    expect(line).toMatch(
+      /INFO {2}Problem reported: x 2026-10-11 14:06:41 INFO {2}Signed in: admin .* from 10\.0\.0\.5 \[2J$/,
+    );
+  });
+
   it('passes JSON straight through when asked', () => {
     const out: string[] = [];
     new LogStream('json', (s) => out.push(s)).write('{"level":30,"msg":"x"}\n');
@@ -67,6 +79,16 @@ describe('what the server logs', () => {
     expect(text).not.toMatch(/GET \/api/);
     // No pid, hostname or JSON.
     expect(text).not.toMatch(/hostname|"level"/);
+  });
+
+  it('writes a change as one line, even when a name has a line break in it', async () => {
+    const { app, lines } = await loggedApp();
+    const admin = await setupAdmin(app);
+    const name = 'Acme\n2026-10-11 14:06:41 INFO  Signed in: root (password) from 10.0.0.5';
+    expect((await admin.post('/api/locations', { parentId: null, kind: 'company', name })).status).toBe(200);
+    expect(lines.filter((l) => l.includes('Signed in: root'))).toEqual([
+      expect.stringMatching(/INFO {2}admin: Added company Acme 2026-10-11 14:06:41 INFO {2}Signed in: root/),
+    ]);
   });
 
   it('at debug, logs every API request with the user, never link tokens or query strings', async () => {
