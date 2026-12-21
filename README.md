@@ -280,7 +280,7 @@ A script can read panels, breakers and locations with a read-only API token from
 
 ## Develop
 
-Requirements: Node 24 (22 or newer works) and pnpm 12 (`npm install -g pnpm@12`; the exact version is pinned in `package.json`).
+Requirements: Node 26 (22 or newer works) and pnpm 12 (`npm install -g pnpm@12`; the exact version is pinned in `package.json`).
 
 ```sh
 pnpm install

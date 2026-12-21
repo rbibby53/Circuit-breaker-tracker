@@ -174,7 +174,7 @@ pnpm --filter @cbt/server test     # the API
 
 - `apps/server/build.mjs` bundles the server with esbuild into `dist/server.mjs`. better-sqlite3,
   argon2 and pdfkit stay out of the bundle and are installed on their own in the image.
-- The `Dockerfile` builds both apps, then copies them onto `node:24-trixie-slim`, running as the
+- The `Dockerfile` builds both apps, then copies them onto `node:26-trixie-slim`, running as the
   `node` user (`1000:1000`).
 - Releases are automated from a version bump merged to `main`. See
   [Releasing](../CONTRIBUTING.md#releasing).
