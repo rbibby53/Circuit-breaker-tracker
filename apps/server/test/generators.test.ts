@@ -1,11 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { DB } from '../src/db';
 import { Client, createLocation, invite, setupAdmin, testApp } from './helpers';
 
 let app: FastifyInstance;
+let db: DB;
 
 beforeEach(async () => {
-  ({ app } = await testApp());
+  ({ app, db } = await testApp());
 });
 
 const row = (clientKey: string, position: number, extra: Record<string, unknown> = {}) => ({
@@ -1155,6 +1157,14 @@ describe('who verified what', () => {
       expect.objectContaining({ what: 'Circuit 3', label: 'Lab lights', status: 'wrong' }),
     ]);
     expect((await c.admin.get(`/api/verifications?by=${encodeURIComponent('Nobody')}`)).body.items).toEqual([]);
+    // Going by a nickname since: still one person, under either name.
+    db.prepare("UPDATE users SET display_name = 'Bobby', sso_name = ? WHERE display_name = ?").run(name, name);
+    await c.admin.post(`/api/meters/${meter}/verify`, { status: 'verified' });
+    for (const by of ['Bobby', name]) {
+      const theirs = (await c.admin.get(`/api/verifications?by=${encodeURIComponent(by)}`)).body;
+      expect(theirs.people).toEqual([expect.objectContaining({ name: 'Bobby', verified: 2, wrong: 1 })]);
+      expect(theirs.total).toBe(3);
+    }
     // Outsiders see nothing.
     const outsider = await invite(app, c.admin, c.other, 'editor', 'outsider');
     expect((await outsider.get('/api/verifications')).body.total).toBe(0);

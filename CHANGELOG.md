@@ -4,6 +4,22 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+## 1.10.0 — 2026-12-27
+
+### Added
+
+- **People are found by nickname or full name.** Their full name and nickname from single sign-on are
+  both kept, so searching **People** and filtering **Activity** find someone by either, or a mix such
+  as nickname and surname. The full name is shown beside the nickname on **People** and **Access**.
+
+### Changed
+
+- **Nicknames reach accounts that already exist.** The display name now follows the provider at each
+  single sign-on, not only when the account is made, unless it was changed here. Someone whose display
+  name is exactly their full name switches to their nickname at their next sign-in; changing it back
+  sticks.
+- **Who verified what** counts checks made under someone's full name and their nickname as one person.
+
 ## 1.9.0 — 2026-12-27
 
 ### Added

@@ -608,4 +608,10 @@ export const MIGRATIONS: string[] = [
   -- The page to go back to after single sign-on.
   ALTER TABLE oidc_states ADD COLUMN next TEXT;
   `,
+  `
+  -- What the single sign-on provider calls them, from their last sign-in: full name, and nickname
+  -- if they have one. People are found by these as well as by their display name.
+  ALTER TABLE users ADD COLUMN sso_name TEXT;
+  ALTER TABLE users ADD COLUMN sso_nickname TEXT;
+  `,
 ];

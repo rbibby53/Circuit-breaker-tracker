@@ -141,6 +141,13 @@ With **Sign out of the provider too** on, Authentik runs the provider's **Invali
 Its default only signs the person out of this app; choose `default-invalidation-flow` on the
 provider to end their whole Authentik session.
 
+To use [nicknames](#names-and-nicknames), set `nickname: Bobby` in the user's **Attributes**.
+Authentik's default `profile` mapping sends the username as `nickname` instead, which is ignored,
+so under **Customization → Property Mappings** create a scope mapping with scope name `profile`
+and the default mapping's expression, changing its `nickname` line to
+`"nickname": request.user.attributes.get("nickname") or request.user.username,`. Then select it on
+the provider in place of the default `profile` mapping.
+
 ### Keycloak
 
 1. In your realm, **Clients → Create client**, type _OpenID Connect_.
@@ -166,6 +173,15 @@ To use realm roles instead of groups, set **Groups claim** to `realm_access.role
 Any OpenID Connect provider with discovery (`/.well-known/openid-configuration`) works:
 Authelia, Zitadel, Okta, Google Workspace and others. For **Authelia**, add `groups` to
 **Scopes**.
+
+## Names and nicknames
+
+People are shown by the `nickname` claim when the provider sends one, otherwise by their full name
+(`name`). A `nickname` that is only the username is ignored. Both are read at each sign-in, and
+people can be searched for by either. Managers and admins see the full name beside the nickname.
+
+The display name keeps up with the provider until someone changes it here, under **Account** or
+**People → Manage**. After that it stays as they set it.
 
 ## Keeping up with the provider
 

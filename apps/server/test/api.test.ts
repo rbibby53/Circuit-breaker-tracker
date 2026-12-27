@@ -306,7 +306,64 @@ describe('single sign-on', () => {
       { inviteToken: token, linkUserId: null },
     );
     const users = (await s.admin.get('/api/users')).body as any[];
-    expect(users.find((u) => u.id === made.userId)).toMatchObject({ username: 'robert.b', displayName: 'Bobby' });
+    expect(users.find((u) => u.id === made.userId)).toMatchObject({
+      username: 'robert.b',
+      displayName: 'Bobby',
+      otherNames: ['Robert Bibby'],
+    });
+  });
+
+  it('keeps names up with the provider at each sign-in, except a name chosen here', async () => {
+    const s = await scenario();
+    const bob = {
+      ...claims,
+      subject: 'nick',
+      email: 'bob@ksu.example',
+      name: 'Robert Bibby',
+      preferredUsername: 'robert.b',
+    };
+    const url = (await s.admin.post(`/api/locations/${s.campus}/invites`, { role: 'editor' })).body.url as string;
+    const signIn = (extra: object, inviteToken: string | null = null, linkUserId: number | null = null) =>
+      completeOidcLogin(db, { ...bob, ...extra }, { inviteToken, linkUserId });
+    const { userId } = await signIn({}, url.split('/invite/')[1]!);
+    const namesOf = async (id = userId) => {
+      const u = ((await s.admin.get('/api/users')).body as any[]).find((x) => x.id === id);
+      return [u.displayName, ...u.otherNames];
+    };
+    expect(await namesOf()).toEqual(['Robert Bibby']);
+
+    // An account from before names were kept picks the nickname up.
+    db.prepare('UPDATE users SET sso_name = NULL WHERE id = ?').run(userId);
+    await signIn({ nickname: 'Bobby' });
+    expect(await namesOf()).toEqual(['Bobby', 'Robert Bibby']);
+    await signIn({ nickname: 'Rob' });
+    expect(await namesOf()).toEqual(['Rob', 'Robert Bibby']);
+
+    // A name set here stays, and they are still found by both of the provider's.
+    await s.admin.patch(`/api/users/${userId}`, { displayName: 'Robert Bibby' });
+    await signIn({ nickname: 'Rob' });
+    expect(await namesOf()).toEqual(['Robert Bibby', 'Rob']);
+    await s.admin.patch(`/api/users/${userId}`, { displayName: 'RB' });
+    await signIn({ nickname: 'Rob' });
+    expect(await namesOf()).toEqual(['RB', 'Robert Bibby', 'Rob']);
+
+    // Linking keeps the account's own name.
+    const roommateId = (await s.roommate.get('/api/auth/me')).body.user.id;
+    const own = (await namesOf(roommateId))[0];
+    await signIn({ subject: 'room', email: null, name: own, nickname: 'Roomie' }, null, roommateId);
+    await signIn({ subject: 'room', email: null, name: own, nickname: 'Roomie' });
+    expect(await namesOf(roommateId)).toEqual([own, 'Roomie']);
+  });
+
+  it('gives the activity log both names, and only to people who may see them', async () => {
+    const s = await scenario();
+    const me = (await s.admin.get('/api/auth/me')).body.user.id as number;
+    db.prepare("UPDATE users SET display_name = 'Bobby', sso_name = 'Robert Bibby' WHERE id = ?").run(me);
+    await s.admin.post('/api/locations', { kind: 'company', name: 'Named', parentId: null });
+    const mine = ((await s.admin.get('/api/activity')).body as any[]).filter((i) => i.names.length);
+    expect(mine[0]).toMatchObject({ user: 'Bobby', names: ['Bobby', 'Robert Bibby'] });
+    // Older entries keep the name of the time but are found by the new ones.
+    expect(mine.some((i) => i.user === 'Admin' && i.names.includes('Robert Bibby'))).toBe(true);
   });
 
   it("fills in a missing email on sign-in or linking, without overwriting or taking someone else's", async () => {

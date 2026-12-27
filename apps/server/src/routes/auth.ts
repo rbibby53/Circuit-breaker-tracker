@@ -428,10 +428,37 @@ export function ssoEmail(claims: Pick<OidcClaims, 'email' | 'preferredUsername'>
  * `nickname` claim), else their full name. Some providers put the sign-in name in `nickname`
  * (Authentik does by default); that is not a preferred name, so it is ignored.
  */
-export function ssoDisplayName(claims: Pick<OidcClaims, 'name' | 'nickname' | 'preferredUsername'>): string | null {
+export function ssoDisplayName(claims: NameClaims): string | null {
+  return ssoNickname(claims) ?? claims.name;
+}
+
+type NameClaims = Pick<OidcClaims, 'name' | 'nickname' | 'preferredUsername'>;
+
+function ssoNickname(claims: NameClaims): string | null {
   const nickname = (claims.nickname ?? '').split(/\s+/).filter(Boolean).join(' ').slice(0, 40);
   const isSignInName = nickname.toLowerCase() === (claims.preferredUsername ?? '').trim().toLowerCase();
-  return nickname && !isSignInName ? nickname : claims.name;
+  return nickname && !isSignInName ? nickname : null;
+}
+
+/**
+ * Keep the provider's full name and nickname, so people can be found by either. The display name
+ * follows the provider only while it is still the name the provider gave: a name someone chose
+ * here, or had before linking single sign-on, stays.
+ */
+function saveSsoNames(db: DB, userId: number, claims: NameClaims, opts: { linking?: boolean } = {}): void {
+  const user = getUser(db, userId)!;
+  const name = claims.name ?? user.sso_name;
+  const nickname = ssoNickname(claims);
+  // Accounts from before these were kept: the provider's name then was the full name.
+  const given = user.sso_nickname ?? user.sso_name ?? name;
+  const next = nickname ?? name;
+  const rename = !opts.linking && next !== null && user.display_name === given;
+  db.prepare('UPDATE users SET sso_name = ?, sso_nickname = ?, display_name = ? WHERE id = ?').run(
+    name,
+    nickname,
+    rename ? next : user.display_name,
+    userId,
+  );
 }
 
 /** Give an account the SSO email when it has none yet and nobody else uses it. Never overwrites. */
@@ -567,6 +594,7 @@ export async function completeOidcLogin(
       });
     }
     fillEmail(db, state.linkUserId, email);
+    saveSsoNames(db, state.linkUserId, claims, { linking: !linked });
     applySsoGroups(db, state.linkUserId, claims.groups, rules);
     return { userId: state.linkUserId, redirect: '/account?linked=1' };
   }
@@ -577,6 +605,7 @@ export async function completeOidcLogin(
   if (state.inviteToken) {
     const { invite, access } = usableInvite(db, state.inviteToken);
     if (!user) user = await createSsoUser(db, claims, email, (name) => `${name} joined by invite with single sign-on`);
+    saveSsoNames(db, user.id, claims);
     applyInvite(db, invite, access, user.id, null);
     applySsoGroups(db, user.id, claims.groups, rules);
     return { userId: user.id, redirect: '/' };
@@ -591,6 +620,7 @@ export async function completeOidcLogin(
   }
   // People who signed in before their email was picked up get it now.
   fillEmail(db, user.id, email);
+  saveSsoNames(db, user.id, claims);
   applySsoGroups(db, user.id, claims.groups, rules);
   return { userId: user.id, redirect: '/' };
 }
