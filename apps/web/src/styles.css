@@ -254,6 +254,13 @@ a:focus-visible {
   padding: 0 10px;
   font-size: 13px;
 }
+/* Small buttons are sized for a mouse; on a touch screen they grow to a finger-sized target. */
+@media (pointer: coarse) {
+  .btn-sm {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+}
 .btn-lg {
   min-height: 48px;
   font-size: 15px;
@@ -645,6 +652,16 @@ a:focus-visible {
   font-size: 13px;
   font-weight: 600;
 }
+/* A group of choices under one label: no box of its own, so it sits in a form like any other field. */
+fieldset.field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+fieldset.field > legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
 .field-hint {
   font-size: 12px;
   color: var(--muted);
@@ -778,7 +795,10 @@ a:focus-visible {
   gap: 2px;
 }
 .tree-row {
-  width: 100%;
+  /* Takes the room left beside the fold button and no more, so a long name is cut short
+     instead of pushing the row (and on a phone the whole page) sideways. */
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -819,6 +839,21 @@ a:focus-visible {
 }
 .tree-name.is-company {
   font-weight: 800;
+}
+@media (max-width: 860px) {
+  /* The folded-out tree has the whole width of a phone: show long names in full, with bigger fold buttons. */
+  .tree-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tree-toggle,
+  .tree-toggle-space {
+    flex-basis: 40px;
+    height: 40px;
+  }
+  .tree-row {
+    min-height: 44px;
+  }
 }
 .tree-badge {
   font-size: 11px;
@@ -1186,6 +1221,22 @@ a:focus-visible {
 }
 .segmented button:last-child {
   border-right: 0;
+}
+/* The control clips its corners, so the focus ring goes inside the button where it can be seen. */
+.segmented button:focus-visible {
+  outline-offset: -3px;
+}
+/* Four choices with long names do not fit across a phone: two rows of two. */
+@media (max-width: 480px) {
+  .segmented.four.wraps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .segmented.four.wraps button:nth-child(2n) {
+    border-right: 0;
+  }
+  .segmented.four.wraps button:nth-child(n + 3) {
+    border-top: 1px solid var(--line-strong);
+  }
 }
 .segmented button[aria-pressed='true'] {
   background: var(--inverse-bg);
@@ -2311,6 +2362,14 @@ code {
   align-items: flex-end;
   gap: 4px;
 }
+/* "Report" is a small word on a phone: give it a finger-sized area without moving the text. */
+.public-side .link-btn {
+  min-width: 44px;
+  min-height: 36px;
+  margin: -6px 0 -8px;
+  padding: 6px 0 8px 12px;
+  text-align: right;
+}
 
 .share-url {
   min-width: 0;
@@ -2919,23 +2978,31 @@ code {
   font-size: 13px;
   color: var(--ink-2);
 }
-/* The line from each chip to the next, in the gap between them. */
-.ps-chain .ps-chip + .ps-chip::before {
+/* The line from each chip to the next, in the gap after it. It trails the chip, so when the
+   chain wraps on a narrow screen the arrow ends the row instead of hanging off the left edge. */
+.ps-chain {
+  padding-right: 26px;
+}
+.ps-chain .ps-chip:not(:last-child)::before {
   content: '';
   position: absolute;
-  left: -23px;
+  right: -20px;
   top: 50%;
-  width: 20px;
+  width: 16px;
   border-top: 2px solid var(--muted);
 }
-.ps-chain .ps-chip + .ps-chip::after {
+.ps-chain .ps-chip:not(:last-child)::after {
   content: '';
   position: absolute;
-  left: -7px;
-  top: calc(50% - 3px);
+  right: -24px;
+  top: calc(50% - 4px);
   border: 4px solid transparent;
   border-left: 5px solid var(--muted);
   border-right: 0;
+}
+.ps-chip a,
+.ps-chip strong {
+  white-space: nowrap;
 }
 .ps-chip svg {
   flex: none;
@@ -3416,9 +3483,18 @@ code {
 }
 .radio-row {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: flex-start;
   margin-top: 6px;
+  cursor: pointer;
+}
+.radio-row input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 1px 0 0;
+  flex: 0 0 auto;
+  accent-color: var(--ink);
 }
 .import-scroll {
   overflow-x: auto;
@@ -3630,6 +3706,20 @@ code {
   font-size: 24px;
   font-weight: 700;
   min-width: 2.2em;
+}
+/* The "Circuits" heading follows the meters: give it room. */
+.field-page .field-list + .h-caps {
+  margin-top: 20px;
+}
+@media (max-width: 480px) {
+  /* A three-pole breaker's "11 + 13 + 15" stacks in its own narrow column, so the label keeps its width. */
+  .field-circuit {
+    max-width: 3.2em;
+    line-height: 1.2;
+  }
+  .field-main {
+    gap: 10px;
+  }
 }
 .field-text {
   display: grid;
