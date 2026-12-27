@@ -273,7 +273,11 @@ function Editor({
   useEffect(() => {
     if (!selected || !window.matchMedia('(max-width: 960px)').matches) return;
     requestAnimationFrame(() =>
-      document.querySelector('.inspector')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      document.querySelector('.inspector')?.scrollIntoView({
+        // People who asked their device for less motion get a plain jump.
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      }),
     );
   }, [selected]);
 
