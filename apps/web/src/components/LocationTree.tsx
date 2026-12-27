@@ -129,7 +129,9 @@ export function LocationTree({
             onClick={() => onSelect(n.id)}
           >
             <span className="tree-kind">{KIND_LABELS[n.kind]}</span>
-            <span className={`tree-name${n.kind === 'company' ? ' is-company' : ''}`}>{n.name}</span>
+            <span className={`tree-name${n.kind === 'company' ? ' is-company' : ''}`} title={n.name}>
+              {n.name}
+            </span>
             {!expanded && kids.length > 0 && <span className="tree-count">{kids.length}</span>}
             {b && <span className="tree-badge">{b}</span>}
           </button>

@@ -31,6 +31,31 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 - Sign-ins made before this version carry on as before until they end: the re-check and
   back-channel logout apply to single sign-on sign-ins made from now on. To start everyone
   afresh, use **People → Manage → Sign out everywhere**.
+- **Phones: tables read as cards.** People, access, equipment, meters, "Who verified what" and
+  a room's breaker list show each row as a card on a phone instead of a table that scrolls
+  sideways.
+- **The header stays on one row** for admins and managers on a laptop. On a phone the current
+  page's link scrolls into view, and the links, search box and avatar are finger-sized.
+- **Field mode opened without a place** lists every panel you can see, with where each is,
+  instead of "No panels here yet".
+- Small buttons grow to 44px on touch screens, and location tree rows and fold buttons are
+  bigger on a phone.
+- Rename puts the keyboard in the name field, and Escape closes it.
+- The Access page says "Pick a location" instead of "on the left", which was wrong on a phone.
+
+### Fixed
+
+- Search results no longer hang off the right edge of the window.
+- Long location names no longer push the page sideways on a phone or run past the sidebar.
+- Tags, meter names, dates and status marks no longer break across lines in tables, and the
+  feed chain's arrows stay inside the page when it wraps.
+- In field mode, a three-pole breaker's numbers no longer squeeze its label.
+- Groups of choices on the meter, import and bulk edit forms lose the browser's default box,
+  and the import page's radio buttons are normal size.
+- Sign-in, invite, reset and setup pages have a main landmark; focus rings show on segmented
+  buttons and summaries; spare units in the switchboard list meet AA contrast.
+- Scrolling to a breaker's details, or to a pending restore, respects "reduce motion".
+- The activity log says "Created an Editor invite", not "a Editor invite".
 
 ## 1.8.0 — 2026-12-27
 

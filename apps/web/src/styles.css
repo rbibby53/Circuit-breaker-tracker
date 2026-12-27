@@ -163,7 +163,9 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
-a:focus-visible {
+a:focus-visible,
+summary:focus-visible,
+[tabindex='0']:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -253,6 +255,13 @@ a:focus-visible {
   min-height: 34px;
   padding: 0 10px;
   font-size: 13px;
+}
+/* Small buttons are sized for a mouse; on a touch screen they grow to a finger-sized target. */
+@media (pointer: coarse) {
+  .btn-sm {
+    min-height: 44px;
+    padding: 0 12px;
+  }
 }
 .btn-lg {
   min-height: 48px;
@@ -558,6 +567,9 @@ a:focus-visible {
   font-size: 15px;
   font-weight: 600;
 }
+.h-md {
+  font-size: 16px;
+}
 .h-caps {
   font-size: 15px;
   text-transform: uppercase;
@@ -644,6 +656,16 @@ a:focus-visible {
 .field-label {
   font-size: 13px;
   font-weight: 600;
+}
+/* A group of choices under one label: no box of its own, so it sits in a form like any other field. */
+fieldset.field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+fieldset.field > legend {
+  padding: 0;
+  margin-bottom: 6px;
 }
 .field-hint {
   font-size: 12px;
@@ -778,7 +800,10 @@ a:focus-visible {
   gap: 2px;
 }
 .tree-row {
-  width: 100%;
+  /* Takes the room left beside the fold button and no more, so a long name is cut short
+     instead of pushing the row (and on a phone the whole page) sideways. */
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -819,6 +844,21 @@ a:focus-visible {
 }
 .tree-name.is-company {
   font-weight: 800;
+}
+@media (max-width: 860px) {
+  /* The folded-out tree has the whole width of a phone: show long names in full, with bigger fold buttons. */
+  .tree-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tree-toggle,
+  .tree-toggle-space {
+    flex-basis: 40px;
+    height: 40px;
+  }
+  .tree-row {
+    min-height: 44px;
+  }
 }
 .tree-badge {
   font-size: 11px;
@@ -873,6 +913,106 @@ a:focus-visible {
 }
 .table tr.is-disabled td {
   opacity: 0.6;
+}
+.nowrap {
+  white-space: nowrap;
+}
+/* Short status marks stay on one line inside a tight column. */
+.table .badge,
+.table .role {
+  white-space: nowrap;
+}
+.table .grant-list li {
+  min-width: 180px;
+}
+
+/* On a phone, a table marked "stack" turns each row into a card: the first cell is its heading,
+   every other cell sits under its column name, and the buttons wrap along the bottom. Nothing
+   scrolls sideways. */
+@media (max-width: 640px) {
+  .table.table-cards {
+    display: block;
+    min-width: 0;
+    background: transparent;
+  }
+  .table.table-cards caption {
+    display: block;
+  }
+  .table.table-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table.table-cards tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .table.table-cards tr {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .table.table-cards td,
+  .table.table-cards tbody th {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .table.table-cards td[data-label] {
+    position: relative;
+    min-height: 18px;
+    padding-left: 104px;
+  }
+  .table.table-cards td:empty {
+    display: none;
+  }
+  .table.table-cards td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 2px;
+    width: 96px;
+    font-family: var(--font);
+    line-height: 1.3;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: normal;
+  }
+  .table.table-cards .cards-head {
+    font-size: 15px;
+    padding-bottom: 2px;
+  }
+  .table.table-cards .grant-list li {
+    min-width: 0;
+  }
+  .table.table-cards .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 6px;
+    white-space: normal;
+  }
+  .table.table-cards .actions .btn,
+  .table.table-cards .actions .btn + .btn {
+    margin: 0;
+    min-height: 44px;
+  }
+  .table.table-cards select {
+    min-height: 44px;
+    width: 100%;
+  }
 }
 .person {
   display: flex;
@@ -1086,6 +1226,22 @@ a:focus-visible {
 }
 .segmented button:last-child {
   border-right: 0;
+}
+/* The control clips its corners, so the focus ring goes inside the button where it can be seen. */
+.segmented button:focus-visible {
+  outline-offset: -3px;
+}
+/* Four choices with long names do not fit across a phone: two rows of two. */
+@media (max-width: 480px) {
+  .segmented.four.wraps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .segmented.four.wraps button:nth-child(2n) {
+    border-right: 0;
+  }
+  .segmented.four.wraps button:nth-child(n + 3) {
+    border-top: 1px solid var(--line-strong);
+  }
 }
 .segmented button[aria-pressed='true'] {
   background: var(--inverse-bg);
@@ -1716,9 +1872,10 @@ a:focus-visible {
 .search-results {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  /* Anchored to the right edge of the box, so a narrow box near the edge of the window never pushes it off screen. */
   right: 0;
-  min-width: 300px;
+  width: max(100%, 340px);
+  max-width: calc(100vw - 24px);
   max-height: 70vh;
   overflow: auto;
   z-index: 40;
@@ -1764,10 +1921,50 @@ a:focus-visible {
 .search-main {
   min-width: 0;
 }
+/* Managers and admins have more links than fit beside the app name on a laptop. Keep the bar to
+   one row: tighten the links first, then drop the app name (the mark stays), then the person's name. */
+.userchip-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 721px) and (max-width: 1480px) {
+  .topbar:has(.topnav a:nth-child(6)) {
+    gap: 12px 14px;
+  }
+  .topbar:has(.topnav a:nth-child(6)) .topnav {
+    gap: 0;
+  }
+  .topbar:has(.topnav a:nth-child(6)) .topnav a {
+    padding: 8px 9px;
+  }
+}
+@media (min-width: 721px) and (max-width: 1400px) {
+  .topbar:has(.topnav a:nth-child(6)) .brand-text {
+    display: none;
+  }
+}
+@media (min-width: 721px) and (max-width: 1140px) {
+  .topbar:has(.topnav a:nth-child(6)) .userchip-name,
+  .topbar:has(.topnav a:nth-child(6)) .userchip .chip {
+    display: none;
+  }
+}
 @media (max-width: 720px) {
   .topbar {
-    gap: 10px 12px;
-    padding: 10px 12px;
+    gap: 6px 12px;
+    padding: 8px 12px 10px;
+  }
+  /* Finger-sized: the mark and the picture are links too. */
+  .brand,
+  .userchip {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .brand {
+    justify-content: flex-start;
   }
   .brand-text,
   .userchip-name,
@@ -1786,13 +1983,26 @@ a:focus-visible {
     scrollbar-width: none;
   }
   .topnav a {
-    padding: 8px 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 10px;
     white-space: nowrap;
+  }
+  .topnav .nav-count {
+    margin-left: 0;
   }
   .search {
     order: 4;
     flex: 1 1 100%;
     max-width: none;
+  }
+  .search input {
+    min-height: 44px;
+  }
+  .search-results {
+    width: 100%;
   }
   .app-footer {
     padding: 12px;
@@ -2156,6 +2366,14 @@ code {
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
+}
+/* "Report" is a small word on a phone: give it a finger-sized area without moving the text. */
+.public-side .link-btn {
+  min-width: 44px;
+  min-height: 36px;
+  margin: -6px 0 -8px;
+  padding: 6px 0 8px 12px;
+  text-align: right;
 }
 
 .share-url {
@@ -2765,23 +2983,31 @@ code {
   font-size: 13px;
   color: var(--ink-2);
 }
-/* The line from each chip to the next, in the gap between them. */
-.ps-chain .ps-chip + .ps-chip::before {
+/* The line from each chip to the next, in the gap after it. It trails the chip, so when the
+   chain wraps on a narrow screen the arrow ends the row instead of hanging off the left edge. */
+.ps-chain {
+  padding-right: 26px;
+}
+.ps-chain .ps-chip:not(:last-child)::before {
   content: '';
   position: absolute;
-  left: -23px;
+  right: -20px;
   top: 50%;
-  width: 20px;
+  width: 16px;
   border-top: 2px solid var(--muted);
 }
-.ps-chain .ps-chip + .ps-chip::after {
+.ps-chain .ps-chip:not(:last-child)::after {
   content: '';
   position: absolute;
-  left: -7px;
-  top: calc(50% - 3px);
+  right: -24px;
+  top: calc(50% - 4px);
   border: 4px solid transparent;
   border-left: 5px solid var(--muted);
   border-right: 0;
+}
+.ps-chip a,
+.ps-chip strong {
+  white-space: nowrap;
 }
 .ps-chip svg {
   flex: none;
@@ -3058,7 +3284,15 @@ code {
   outline-offset: -2px;
 }
 .unit-table tbody tr.is-spare {
-  opacity: 0.7;
+  opacity: 0.85;
+}
+/* Dimmed rows still have to be readable. */
+.unit-table tbody tr.is-spare .unit-sub {
+  color: #b4bbc1;
+}
+/* On a phone the list scrolls sideways; what a unit serves keeps a readable width. */
+.unit-table td:nth-child(2) {
+  min-width: 170px;
 }
 .unit-table tbody tr.is-dim {
   opacity: 0.25;
@@ -3262,9 +3496,18 @@ code {
 }
 .radio-row {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: flex-start;
   margin-top: 6px;
+  cursor: pointer;
+}
+.radio-row input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 1px 0 0;
+  flex: 0 0 auto;
+  accent-color: var(--ink);
 }
 .import-scroll {
   overflow-x: auto;
@@ -3476,6 +3719,20 @@ code {
   font-size: 24px;
   font-weight: 700;
   min-width: 2.2em;
+}
+/* The "Circuits" heading follows the meters: give it room. */
+.field-page .field-list + .h-caps {
+  margin-top: 20px;
+}
+@media (max-width: 480px) {
+  /* A three-pole breaker's "11 + 13 + 15" stacks in its own narrow column, so the label keeps its width. */
+  .field-circuit {
+    max-width: 3.2em;
+    line-height: 1.2;
+  }
+  .field-main {
+    gap: 10px;
+  }
 }
 .field-text {
   display: grid;

@@ -205,7 +205,7 @@ export function EquipmentHere({ node, byId }: { node: TreeNode; byId: Map<number
 function EquipmentTable({ list }: { list: EquipmentDto[] }) {
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className="table table-cards">
         <thead>
           <tr>
             <th scope="col">Tag</th>
@@ -217,15 +217,19 @@ function EquipmentTable({ list }: { list: EquipmentDto[] }) {
         <tbody>
           {list.map((e) => (
             <tr key={e.id}>
-              <th scope="row">
+              <th scope="row" className="cards-head nowrap">
                 <Link to={`/equipment/${e.id}`} className="strong">
                   {e.tag}
                 </Link>
               </th>
-              <td className="small">{detailLine(e)}</td>
-              <td className="small muted">{e.locationPath}</td>
-              <td className="small">
-                {e.fedFrom ?? <span className="muted">Not set</span>}
+              <td className="small" data-label="What">
+                {detailLine(e)}
+              </td>
+              <td className="small muted" data-label="Where">
+                {e.locationPath}
+              </td>
+              <td className="small" data-label="Fed from">
+                {e.fedFrom ?? <span className="muted">Not set</span>}{' '}
                 {e.warnings.length > 0 && (
                   <span className="badge badge-warn" title={e.warnings.join(' ')}>
                     Check

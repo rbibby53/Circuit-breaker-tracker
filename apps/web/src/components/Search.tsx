@@ -76,8 +76,7 @@ export function Search() {
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        aria-expanded={show}
-        aria-controls="search-results"
+        aria-controls={show ? 'search-results' : undefined}
       />
       {show && (
         <div className="search-results" id="search-results" role="region" aria-label="Search results">
@@ -92,7 +91,7 @@ export function Search() {
                     <>
                       <span className="mono strong">{b.circuit}</span>
                       <span className="search-main">
-                        <span className="strong">{b.label || 'Unlabelled'}</span> {b.amps}A
+                        <span className="strong">{b.label || 'Unlabelled'}</span> {b.amps}A{' '}
                         {b.critical && <span className="badge badge-crit">CRIT</span>}
                         <span className="muted small block">
                           {b.panelName}

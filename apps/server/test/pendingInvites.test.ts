@@ -53,6 +53,16 @@ describe('pending invites', () => {
     ]);
   });
 
+  it('writes the activity line in plain English, whatever the role', async () => {
+    const c = await campus();
+    await c.make(c.admin, c.kennesaw, { role: 'editor', note: 'Night shift' });
+    await c.make(c.admin, c.kennesaw, { role: 'viewer' });
+    const log = db
+      .prepare("SELECT summary FROM audit_log WHERE action = 'invite.create' ORDER BY id DESC LIMIT 2")
+      .all() as { summary: string }[];
+    expect(log.map((r) => r.summary)).toEqual(['Created a Viewer invite', 'Created an Editor invite for Night shift']);
+  });
+
   it('leaves out invites that were used or have expired', async () => {
     const c = await campus();
     // The two invites accepted while setting up are used, so they are not listed.

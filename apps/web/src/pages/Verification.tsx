@@ -94,7 +94,7 @@ export function VerificationPage() {
         <section className="panel stack-sm" aria-label="By person">
           <h2 className="h-caps">By person</h2>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table table-cards">
               <thead>
                 <tr>
                   <th scope="col">Who</th>
@@ -106,7 +106,7 @@ export function VerificationPage() {
               <tbody>
                 {data.people.map((p) => (
                   <tr key={p.name} className={by === p.name ? 'is-selected' : ''}>
-                    <td>
+                    <td className="cards-head">
                       <button
                         type="button"
                         className="link-btn strong"
@@ -115,9 +115,15 @@ export function VerificationPage() {
                         {p.name}
                       </button>
                     </td>
-                    <td className="mono">{p.verified}</td>
-                    <td className="mono">{p.wrong}</td>
-                    <td className="small muted">{formatDate(p.last)}</td>
+                    <td className="mono" data-label="Verified">
+                      {p.verified}
+                    </td>
+                    <td className="mono" data-label="Wrong">
+                      {p.wrong}
+                    </td>
+                    <td className="small muted nowrap" data-label="Last check">
+                      {formatDate(p.last)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -135,7 +141,7 @@ export function VerificationPage() {
             <p className="muted">Nothing checked here yet. Field mode is the quickest way to start.</p>
           ) : (
             <div className="table-wrap">
-              <table className="table">
+              <table className="table table-cards">
                 <thead>
                   <tr>
                     <th scope="col">When</th>
@@ -148,9 +154,11 @@ export function VerificationPage() {
                 <tbody>
                   {data.items.map((i) => (
                     <tr key={`${i.kind}${i.id}`}>
-                      <td className="small">{formatDate(i.at)}</td>
-                      <td>{i.by || 'Unknown'}</td>
-                      <td>
+                      <td className="small nowrap" data-label="When">
+                        {formatDate(i.at)}
+                      </td>
+                      <td data-label="Who">{i.by || 'Unknown'}</td>
+                      <td data-label="What">
                         {i.kind === 'meter' ? (
                           <Link to={`/meters/${i.id}`}>{i.what}</Link>
                         ) : i.panelId ? (
@@ -162,12 +170,14 @@ export function VerificationPage() {
                         )}
                         {i.label && <span className="muted small block">{i.label}</span>}
                       </td>
-                      <td>
+                      <td data-label="Result">
                         <span className={`badge ${i.status === 'verified' ? 'badge-ups' : 'badge-crit'}`}>
                           {i.status === 'verified' ? '✓ Verified' : '✗ Wrong'}
                         </span>
                       </td>
-                      <td className="small muted">{i.path}</td>
+                      <td className="small muted" data-label="Where">
+                        {i.path}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

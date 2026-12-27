@@ -308,7 +308,7 @@ export function accessRoutes(app: FastifyInstance, db: DB, config: Config): void
         entity: 'invite',
         entityId: Number(r.lastInsertRowid),
         locationId: id,
-        summary: `${body.email ? 'Emailed' : 'Created'} a ${ROLE_LABELS[body.role]} invite${note ? ` for ${note}` : ''}`,
+        summary: `${body.email ? 'Emailed' : 'Created'} ${/^[aeiou]/i.test(ROLE_LABELS[body.role]) ? 'an' : 'a'} ${ROLE_LABELS[body.role]} invite${note ? ` for ${note}` : ''}`,
         after: body,
       },
       access,
