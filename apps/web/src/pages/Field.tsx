@@ -7,6 +7,7 @@ import {
   type BreakerDto,
   type MeterSummary,
   type PanelDetail,
+  type PanelSummary,
   type VerifyStatus,
 } from '@cbt/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -493,9 +494,15 @@ export function FieldIndexPage() {
   useTitle(node ? `${node.name} · Field mode` : 'Field mode');
   const [saving, setSaving] = useState<string | null>(null);
   const [saved, setSaved] = useState(() => savedAt(locId));
+  // Opened without a place (a bookmark, or a typed address): every panel the person can see.
   const here = (panels.data ?? [])
-    .filter((p) => ancestry(byId, p.locationId).some((a) => a.id === locId) || p.locationId === locId)
+    .filter((p) => !node || p.locationId === locId || ancestry(byId, p.locationId).some((a) => a.id === locId))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const placeOf = (p: PanelSummary) =>
+    ancestry(byId, p.locationId)
+      .filter((a) => a.kind === 'building' || a.kind === 'room')
+      .map((a) => a.name)
+      .join(' · ');
 
   if (locations.isPending || panels.isPending) return <div className="page-loading">Loading…</div>;
 
@@ -526,7 +533,7 @@ export function FieldIndexPage() {
         <p className="muted">Pick a panel to walk. Each circuit gets a big "Matches" or "Doesn't match" button.</p>
       </div>
       <OutboxStatus outbox={outbox} />
-      <section className="panel stack-sm">
+      <section className="panel stack-sm" hidden={here.length === 0}>
         <h2 className="h-caps">No signal down there?</h2>
         <p className="small">
           Save these panels on this phone first. Field mode then opens them without a connection, and your checks and
@@ -555,7 +562,9 @@ export function FieldIndexPage() {
             <Link to={`/panels/${p.id}/field`} className="field-panel-link">
               <span className="field-label-text">{p.name}</span>
               <span className="small muted">
-                {p.breakerCount} circuits{atLeast(p.role, 'editor') ? '' : ' · view only'}
+                {p.breakerCount} {p.breakerCount === 1 ? 'circuit' : 'circuits'}
+                {atLeast(p.role, 'editor') ? '' : ' · view only'}
+                {!node && placeOf(p) ? ` · ${placeOf(p)}` : ''}
               </span>
             </Link>
           </li>

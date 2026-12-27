@@ -33,11 +33,13 @@ export function PendingInvites({ locationId }: { locationId?: number }) {
     if (ok) revoke.mutate(i.id);
   };
 
+  // On the People page this sits straight under the page title; on Access it is inside a section.
+  const Heading = all ? 'h2' : 'h3';
   return (
     <section className={all ? 'panel stack' : 'stack'} aria-labelledby={`pending-invites-${locationId ?? 'all'}`}>
-      <h3 id={`pending-invites-${locationId ?? 'all'}`}>
+      <Heading id={`pending-invites-${locationId ?? 'all'}`} className="h-md">
         {all ? `Pending invites (${invites.data.length})` : 'Unused invite links'}
-      </h3>
+      </Heading>
       {all && <p className="muted small">Invite links that nobody has used yet, in the places you manage.</p>}
       <ul className="plain-list">
         {invites.data.map((i) => (

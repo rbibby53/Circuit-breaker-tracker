@@ -261,7 +261,7 @@ export function ServedBy({ node }: { node: TreeNode }) {
     <section className="stack" aria-label="Breakers serving this location">
       <h2 className="h-caps">Breakers serving {node.name}</h2>
       <div className="table-wrap">
-        <table className="table">
+        <table className="table table-cards">
           <thead>
             <tr>
               <th>Circuit</th>
@@ -275,8 +275,10 @@ export function ServedBy({ node }: { node: TreeNode }) {
           <tbody>
             {items.data.map((i) => (
               <tr key={i.breakerId}>
-                <td className="mono strong">{i.circuit}</td>
-                <td>
+                <td className="mono strong nowrap" data-label="Circuit">
+                  {i.circuit}
+                </td>
+                <td data-label="Label">
                   <span className="strong">
                     {i.label || (i.device === 'surge' ? DEVICE_LABELS.surge : 'Unlabelled')}
                   </span>{' '}
@@ -287,9 +289,13 @@ export function ServedBy({ node }: { node: TreeNode }) {
                     </span>
                   )}
                 </td>
-                <td className="mono">{ampsLabel(i)}</td>
-                <td>{i.device === 'surge' ? DEVICE_LABELS.surge : PROTECTION_LABELS[i.protection]}</td>
-                <td>
+                <td className="mono nowrap" data-label="Amps">
+                  {ampsLabel(i)}
+                </td>
+                <td data-label="Type">
+                  {i.device === 'surge' ? DEVICE_LABELS.surge : PROTECTION_LABELS[i.protection]}
+                </td>
+                <td data-label="Panel">
                   <div className="cell-stack">
                     {i.canViewPanel ? (
                       <Link to={`/panels/${i.panelId}`}>{i.panelName}</Link>
@@ -299,7 +305,7 @@ export function ServedBy({ node }: { node: TreeNode }) {
                     <span className="muted small">{i.panelPath}</span>
                   </div>
                 </td>
-                <td>{i.via}</td>
+                <td data-label="Tagged as">{i.via}</td>
               </tr>
             ))}
           </tbody>

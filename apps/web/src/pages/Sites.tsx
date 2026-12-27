@@ -340,9 +340,10 @@ function EditForm({ node, onDone }: { node: TreeNode; onDone: () => void }) {
     save.mutate();
   };
   return (
-    <form className="panel stack" onSubmit={submit}>
+    <form className="panel stack" onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onDone()}>
       <Field label="Name">
-        <input required value={name} onChange={(e) => setName(e.target.value)} />
+        {/* The Rename button this replaced is gone: put the keyboard straight into the name. */}
+        <input required autoFocus value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
       <Field label="Notes">
         <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />

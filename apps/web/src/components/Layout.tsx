@@ -1,6 +1,6 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuthConfig, useCurrentUser } from '../auth';
 import { useLocations } from '../queries';
@@ -40,6 +40,21 @@ export function Layout() {
   const manages = me.user.isAdmin || (locations.data ?? []).some((l) => l.role === 'manager');
   const appName = config.data?.appName ?? 'Circuit Breaker Tracker';
 
+  // On a phone the links scroll sideways. Bring the current page's link into view, so it is
+  // not left cut off at the edge (or out of sight) after opening Access, People or Settings.
+  const nav = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const bar = nav.current;
+    const link = bar?.querySelector<HTMLElement>('a.active');
+    if (!bar || !link || bar.scrollWidth <= bar.clientWidth) return;
+    const left = link.offsetLeft - bar.offsetLeft;
+    if (left < bar.scrollLeft) bar.scrollLeft = Math.max(0, left - 24);
+    else if (left + link.offsetWidth > bar.scrollLeft + bar.clientWidth) {
+      bar.scrollLeft = left + link.offsetWidth - bar.clientWidth + 24;
+    }
+  }, [pathname, manages, openReports]);
+
   return (
     <div className="app">
       <a className="skip-link" href="#main">
@@ -50,7 +65,7 @@ export function Layout() {
           <Logo />
           <span className="brand-text">{appName}</span>
         </NavLink>
-        <nav className="topnav" aria-label="Main">
+        <nav className="topnav" aria-label="Main" ref={nav}>
           <NavLink to="/" end>
             Sites
           </NavLink>
