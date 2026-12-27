@@ -1,4 +1,5 @@
 import { groupsFromClaims, parseGroupList } from '@cbt/core';
+import { createRemoteJWKSet, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
 import * as client from 'openid-client';
 import type { Config } from './config';
 import { now, type DB } from './db';
@@ -45,13 +46,30 @@ async function discoverIssuer(oidc: OidcConfig): Promise<client.Configuration> {
 
 export const redirectUri = (config: Config) => `${config.appUrl}/api/auth/oidc/callback`;
 
+/** Where the provider sends its logout tokens (OpenID Connect Back-Channel Logout). */
+export const backchannelLogoutUri = (config: Config) => `${config.appUrl}/api/auth/oidc/backchannel-logout`;
+
+/** Where the provider sends people back to after signing them out. */
+export const postLogoutUri = (config: Config) => `${config.appUrl}/login`;
+
+/** Only same-site paths are followed after sign-in; anything else means the home page. */
+export function safeNext(next: string | null | undefined): string | null {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return null;
+  // Control characters: browsers drop tabs and newlines, which could turn a path into "//host".
+  for (let i = 0; i < next.length; i++) {
+    const c = next.charCodeAt(i);
+    if (c < 0x20 || c === 0x7f) return null;
+  }
+  return next.slice(0, 2000);
+}
+
 const STATE_TTL_MS = 10 * 60_000;
 
 /** Build the provider's authorization URL and remember the PKCE verifier for the callback. */
 export async function startOidc(
   db: DB,
   config: Config,
-  opts: { inviteToken?: string; linkUserId?: number },
+  opts: { inviteToken?: string; linkUserId?: number; next?: string | null },
 ): Promise<string> {
   const oidc = config.oidc!;
   const cfg = await discover(oidc);
@@ -61,8 +79,8 @@ export async function startOidc(
   const nonce = client.randomNonce();
   db.prepare('DELETE FROM oidc_states WHERE created_at < ?').run(new Date(Date.now() - STATE_TTL_MS).toISOString());
   db.prepare(
-    'INSERT INTO oidc_states (state, code_verifier, nonce, invite_token, link_user_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-  ).run(state, codeVerifier, nonce, opts.inviteToken ?? null, opts.linkUserId ?? null, now());
+    'INSERT INTO oidc_states (state, code_verifier, nonce, invite_token, link_user_id, next, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  ).run(state, codeVerifier, nonce, opts.inviteToken ?? null, opts.linkUserId ?? null, safeNext(opts.next), now());
   return client
     .buildAuthorizationUrl(cfg, {
       redirect_uri: redirectUri(config),
@@ -108,6 +126,17 @@ export interface OidcClaims {
 export interface OidcState {
   inviteToken: string | null;
   linkUserId: number | null;
+  /** The page to go back to, when sign-in started from one. */
+  next?: string | null;
+}
+
+/** What a session keeps about the single sign-on behind it. */
+export interface SsoSession {
+  issuer: string;
+  subject: string;
+  /** The provider's own session, when its ID token names one. */
+  sid: string | null;
+  idToken: string | null;
 }
 
 /** Exchange the authorization code and return the verified identity claims. */
@@ -115,7 +144,7 @@ export async function finishOidc(
   db: DB,
   config: Config,
   callbackUrl: URL,
-): Promise<{ claims: OidcClaims; state: OidcState }> {
+): Promise<{ claims: OidcClaims; state: OidcState; sso: SsoSession }> {
   const oidc = config.oidc!;
   const cfg = await discover(oidc);
   const stateParam = callbackUrl.searchParams.get('state') ?? '';
@@ -125,6 +154,7 @@ export async function finishOidc(
         nonce: string;
         invite_token: string | null;
         link_user_id: number | null;
+        next: string | null;
         created_at: string;
       }
     | undefined;
@@ -163,6 +193,87 @@ export async function finishOidc(
       nickname: str(c.nickname),
       groups,
     },
-    state: { inviteToken: row.invite_token, linkUserId: row.link_user_id },
+    state: { inviteToken: row.invite_token, linkUserId: row.link_user_id, next: safeNext(row.next) },
+    sso: { issuer: c.iss, subject: c.sub, sid: str(c.sid), idToken: tokens.id_token ?? null },
   };
+}
+
+/**
+ * The provider's sign-out page for this session (RP-initiated logout), or null when the provider
+ * has none. The ID token tells the provider whose session to end without asking.
+ */
+export async function endSessionUrl(config: Config, idToken: string | null): Promise<string | null> {
+  try {
+    const cfg = await discover(config.oidc!);
+    if (!cfg.serverMetadata().end_session_endpoint) return null;
+    return client
+      .buildEndSessionUrl(cfg, {
+        post_logout_redirect_uri: postLogoutUri(config),
+        ...(idToken ? { id_token_hint: idToken } : {}),
+      })
+      .toString();
+  } catch (err) {
+    logger()?.warn(`Could not build the provider's sign-out address: ${err instanceof Error ? err.message : err}`);
+    return null;
+  }
+}
+
+/** What the provider can do beyond signing people in, for the settings page. */
+export async function providerSupport(
+  oidc: OidcConfig,
+): Promise<{ issuer: string; signOut: boolean; backchannelLogout: boolean }> {
+  const meta = (await discover(oidc)).serverMetadata();
+  return {
+    issuer: meta.issuer,
+    signOut: !!meta.end_session_endpoint,
+    backchannelLogout: meta.backchannel_logout_supported === true,
+  };
+}
+
+// ---- Back-channel logout ---------------------------------------------------------------
+
+const BACKCHANNEL_EVENT = 'http://schemas.openid.net/event/backchannel-logout';
+
+/** The provider's signing keys, fetched once per address and refreshed by jose when a key is new. */
+let remoteKeys: { uri: string; keys: JWTVerifyGetKey } | null = null;
+
+export interface LogoutToken {
+  issuer: string;
+  subject: string | null;
+  sid: string | null;
+}
+
+/**
+ * Check a logout token the way an ID token is checked (OpenID Connect Back-Channel Logout 1.0,
+ * section 2.6): signed by the provider's keys, issued by it, meant for this client, and carrying
+ * the logout event. `keys` is for tests; otherwise the provider's published keys are used.
+ */
+export async function verifyLogoutToken(config: Config, token: string, keys?: JWTVerifyGetKey): Promise<LogoutToken> {
+  const oidc = config.oidc!;
+  const meta = (await discover(oidc)).serverMetadata();
+  if (!keys) {
+    if (!meta.jwks_uri) throw new Error('the provider publishes no signing keys');
+    if (remoteKeys?.uri !== meta.jwks_uri) {
+      remoteKeys = { uri: meta.jwks_uri, keys: createRemoteJWKSet(new URL(meta.jwks_uri)) };
+    }
+    keys = remoteKeys.keys;
+  }
+  // Public-key signatures only: a token "signed" with none, or with a shared secret, is never accepted.
+  const algorithms = (meta.id_token_signing_alg_values_supported ?? ['RS256']).filter(
+    (a) => a !== 'none' && !a.startsWith('HS'),
+  );
+  const { payload } = await jwtVerify(token, keys, {
+    issuer: meta.issuer,
+    audience: oidc.clientId,
+    algorithms,
+    clockTolerance: 120,
+  });
+  const p = payload as JWTPayload & { events?: unknown; nonce?: unknown; sid?: unknown };
+  const events = p.events;
+  if (!events || typeof events !== 'object' || !(BACKCHANNEL_EVENT in events)) throw new Error('not a logout event');
+  if (p.nonce !== undefined) throw new Error('carries a nonce, so it is not a logout token');
+  const subject = typeof p.sub === 'string' && p.sub ? p.sub : null;
+  const sid = typeof p.sid === 'string' && p.sid ? p.sid : null;
+  if (!subject && !sid) throw new Error('names neither a person (sub) nor a session (sid)');
+  return { issuer: meta.issuer, subject, sid };
 }

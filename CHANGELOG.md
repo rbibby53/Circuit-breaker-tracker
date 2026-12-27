@@ -4,6 +4,34 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+### Added
+
+- **The provider can sign people out here (back-channel logout).** Give your identity provider
+  the back-channel logout URI shown under **Settings → Single sign-on**. Signing out of the
+  provider, or being removed or deactivated there, then ends that person's single sign-on
+  sessions here at once. Works with Authentik 2025.8 and later, Keycloak, and any provider
+  with OpenID Connect Back-Channel Logout.
+- **Single sign-on is re-checked once a day.** When a single sign-on sign-in is more than
+  **Re-check single sign-on every (hours)** old (24 by default; `0` for never), the next time
+  that person opens the app their browser goes through the provider and straight back. Their
+  groups are read again, and someone no longer allowed is signed out. A sign-in not re-checked
+  after twice that long ends.
+- **Sign out of the provider too.** A new setting, off by default, for shared computers:
+  signing out here also signs the person out at the provider.
+- **Signing in returns to the page you wanted.** A link or QR code opened while signed out
+  goes back to that page after single sign-on, not to the home page.
+- **Test connection** says whether the provider can sign people out and end sessions here.
+
+### Changed
+
+- Someone removed from **Only allow these groups** is signed out of their single sign-on
+  sessions the next time they come through the provider, as well as being refused.
+- If the provider cannot be reached when someone presses the single sign-on button, they land
+  back on the sign-in page with a sentence saying so.
+- Sign-ins made before this version carry on as before until they end: the re-check and
+  back-channel logout apply to single sign-on sign-ins made from now on. To start everyone
+  afresh, use **People → Manage → Sign out everywhere**.
+
 ## 1.8.0 — 2026-12-27
 
 ### Added

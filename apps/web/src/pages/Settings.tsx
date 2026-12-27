@@ -341,7 +341,10 @@ function SettingField({
 
 function SsoStatus({ data }: { data: AdminSettingsResponse }) {
   const check = useMutation({
-    mutationFn: () => api.post<{ ok: boolean; issuer?: string; message?: string }>('/api/admin/sso-check'),
+    mutationFn: () =>
+      api.post<{ ok: boolean; issuer?: string; signOut?: boolean; backchannelLogout?: boolean; message?: string }>(
+        '/api/admin/sso-check',
+      ),
   });
   return (
     <div className="subtle-box">
@@ -352,6 +355,10 @@ function SsoStatus({ data }: { data: AdminSettingsResponse }) {
           <br />
           Microsoft: add it under Authentication with platform Web. Authentik: add it to the provider&apos;s Redirect
           URIs (strict).
+          <br />
+          Optional, where the provider has them: back-channel logout URI <code>{data.backchannelLogoutUri}</code>, so
+          signing out of the provider (or being removed there) signs people out here at once; and post-logout redirect
+          URI <code>{data.postLogoutUri}</code>, for &ldquo;Sign out of the provider too&rdquo;.
         </span>
       ) : (
         <span className="small">Set the public address under General first; it is needed for the redirect URI.</span>
@@ -361,7 +368,12 @@ function SsoStatus({ data }: { data: AdminSettingsResponse }) {
           <button type="button" className="btn btn-sm" onClick={() => check.mutate()} disabled={check.isPending}>
             Test connection
           </button>
-          {check.data?.ok && <span className="ok">Connected to {check.data.issuer}</span>}
+          {check.data?.ok && (
+            <span className="ok">
+              Connected to {check.data.issuer}. It {check.data.signOut ? 'can' : 'cannot'} sign people out, and{' '}
+              {check.data.backchannelLogout ? 'can' : 'does not say it can'} end sessions here (back-channel logout).
+            </span>
+          )}
           {check.data && !check.data.ok && <span className="error">{check.data.message}</span>}
         </div>
       )}

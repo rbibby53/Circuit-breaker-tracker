@@ -20,11 +20,20 @@ import { requireAuth } from '../context';
 import { now, type DB } from '../db';
 import { conflict, forbidden, gone, idParam, notFound, parse } from '../errors';
 import { applyInvite, inviteInfo, usableInvite } from '../invites';
-import { finishOidc, startOidc, type OidcClaims, type OidcState } from '../oidc';
+import { endSessionUrl, finishOidc, startOidc, verifyLogoutToken, type OidcClaims, type OidcState } from '../oidc';
 import { hashPassword, verifyPassword } from '../passwords';
 import { countUsers, findUserByLogin, getUser, type UserRow } from '../repo';
 import { deviceName } from '../device';
-import { clearSessionCookie, createSession, destroySession, destroyUserSessions, type SessionRow } from '../sessions';
+import {
+  clearSessionCookie,
+  createSession,
+  destroyProviderSessions,
+  destroySession,
+  destroySsoSessions,
+  destroyUserSessions,
+  sessionOf,
+  type SessionRow,
+} from '../sessions';
 import { hashToken, hoursFromNow, isExpired, newToken } from '../tokens';
 import { adminCount, createUser, meResponse, uniqueUsername } from '../users';
 import { logger } from '../log';
@@ -36,6 +45,8 @@ const strictLimit = { rateLimit: { max: 10, timeWindow: '1 minute' } };
 const forgotLimit = { rateLimit: { max: 5, timeWindow: '15 minutes' } };
 /** One emailed reset per account per this long, so the form cannot flood someone's inbox. */
 const FORGOT_GAP_MS = 5 * 60_000;
+/** Where the identity provider posts its logout tokens. Exempt from the CSRF header: no browser is involved. */
+export const BACKCHANNEL_LOGOUT_PATH = '/api/auth/oidc/backchannel-logout';
 
 export function authRoutes(app: FastifyInstance, db: DB, config: Config): void {
   app.get('/api/auth/config', async (): Promise<AuthConfig> => ({
@@ -111,12 +122,19 @@ export function authRoutes(app: FastifyInstance, db: DB, config: Config): void {
   });
 
   app.post('/api/auth/logout', async (req, reply) => {
+    // With "Sign out of the provider too", a single sign-on session also ends at the provider:
+    // the web app goes to `redirect`, and the provider sends the person back to the sign-in page.
+    let redirect: string | null = null;
     if (req.auth) {
+      const session = sessionOf(db, req);
+      if (session?.sso_subject && config.oidc && config.settings.get('oidcSignOut')) {
+        redirect = await endSessionUrl(config, session.sso_id_token);
+      }
       destroySession(db, req.auth.sessionId);
-      req.log.info(`Signed out: ${req.auth.realUser.username}`);
+      req.log.info(`Signed out: ${req.auth.realUser.username}${redirect ? `, and of ${config.oidc!.provider}` : ''}`);
     }
     clearSessionCookie(config, reply);
-    return { ok: true };
+    return redirect ? { ok: true, redirect } : { ok: true };
   });
 
   app.get('/api/auth/me', async (req) => meResponse(db, requireAuth(req)));
@@ -313,15 +331,22 @@ export function authRoutes(app: FastifyInstance, db: DB, config: Config): void {
 
   app.get('/api/auth/oidc/start', async (req, reply) => {
     if (!config.oidc) throw notFound('Single sign-on is not configured.');
-    const q = req.query as { invite?: string; link?: string };
+    const q = req.query as { invite?: string; link?: string; next?: string };
     let linkUserId: number | undefined;
     if (q.link) {
       const auth = requireAuth(req);
       if (auth.readOnly) throw forbidden('Exit view-as first.');
       linkUserId = auth.realUser.id;
     }
-    const url = await startOidc(db, config, { inviteToken: q.invite, linkUserId });
-    return reply.redirect(url);
+    try {
+      const url = await startOidc(db, config, { inviteToken: q.invite, linkUserId, next: q.next });
+      return reply.redirect(url);
+    } catch (err) {
+      // A browser is on this address, not the web app: send it back to a page that can say so.
+      req.log.warn(`${config.oidc.provider} sign-in could not start: ${err instanceof Error ? err.message : err}`);
+      const message = `Could not reach ${config.oidc.provider === 'single sign-on' ? 'the sign-in provider' : config.oidc.provider}. Try again in a minute.`;
+      return reply.redirect(`${config.basePath}/login?error=${encodeURIComponent(message)}`);
+    }
   });
 
   app.get('/api/auth/oidc/callback', async (req, reply) => {
@@ -329,9 +354,13 @@ export function authRoutes(app: FastifyInstance, db: DB, config: Config): void {
     // req.url is without the base path, which appUrl adds back, so this matches redirectUri().
     const callbackUrl = new URL(`${config.appUrl!}${req.url}`);
     try {
-      const { claims, state } = await finishOidc(db, config, callbackUrl);
+      const { claims, state, sso } = await finishOidc(db, config, callbackUrl);
       const result = await completeOidcLogin(db, claims, state, ssoRules(config));
       const provider = config.oidc.provider;
+      // A re-check, or signing in again in a browser that already was: this replaces that
+      // session rather than leaving two for one browser under "Where you're signed in".
+      const before = sessionOf(db, req);
+      if (before?.user_id === result.userId) destroySession(db, before.id);
       createSession(
         db,
         config,
@@ -339,8 +368,10 @@ export function authRoutes(app: FastifyInstance, db: DB, config: Config): void {
         result.userId,
         req.headers['user-agent'],
         state.linkUserId ? `${provider}, linking it to their account` : provider,
+        sso,
       );
-      return reply.redirect(`${config.basePath}${result.redirect}`);
+      const to = result.redirect === '/' && state.next ? state.next : result.redirect;
+      return reply.redirect(`${config.basePath}${to}`);
     } catch (err) {
       req.log.warn(
         `${config.oidc.provider} sign-in failed from ${req.ip}: ${err instanceof Error ? err.message : String(err)}`,
@@ -349,6 +380,33 @@ export function authRoutes(app: FastifyInstance, db: DB, config: Config): void {
       return reply.redirect(`${config.basePath}/login?error=${encodeURIComponent(message)}`);
     }
   });
+
+  // The provider's server posts a signed logout token here when someone signs out of it, is
+  // deactivated, or has their session ended there (OpenID Connect Back-Channel Logout 1.0).
+  // The token arrives as a form field; this parser only reads that.
+  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) =>
+    done(null, Object.fromEntries(new URLSearchParams(String(body)))),
+  );
+  app.post(
+    BACKCHANNEL_LOGOUT_PATH,
+    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async (req, reply) => {
+      if (!config.oidc) throw notFound('Single sign-on is not configured.');
+      const token = (req.body as { logout_token?: unknown } | null)?.logout_token;
+      let logout;
+      try {
+        logout = await verifyLogoutToken(config, typeof token === 'string' ? token : '');
+      } catch (err) {
+        req.failure = `Logout token from ${req.ip} refused: ${err instanceof Error ? err.message : String(err)}`;
+        return reply.code(400).send({ error: 'invalid_request', message: 'Invalid logout token.' });
+      }
+      const ended = destroyProviderSessions(db, logout);
+      req.log.info(
+        `${config.oidc.provider} ended ${ended} session${ended === 1 ? '' : 's'} here (back-channel logout for ${logout.subject ?? 'a session'})`,
+      );
+      return { ok: true };
+    },
+  );
 }
 
 /**
@@ -484,6 +542,12 @@ export async function completeOidcLogin(
   const provider = rules.provider === 'single sign-on' ? 'single sign-on' : rules.provider;
 
   if (rules.allowedGroups.length && !inAnyGroup(groups, rules.allowedGroups)) {
+    // Someone taken out of the allowed groups: what they still had open with single sign-on ends too.
+    if (linked) {
+      const ended = destroySsoSessions(db, linked.user_id);
+      if (ended)
+        logger()?.info(`Ended ${ended} single sign-on session${ended === 1 ? '' : 's'}: no longer in an allowed group`);
+    }
     throw new Error(`Your ${provider} account is not in a group that may use this app. Ask an admin to add you.`);
   }
 

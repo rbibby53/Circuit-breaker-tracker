@@ -23,7 +23,7 @@ import { requireAdmin, requireAuth } from '../context';
 import type { DB } from '../db';
 import { badRequest, notFound, parse } from '../errors';
 import { emailStatus, sendMail, testMessage } from '../mail';
-import { discover, redirectUri } from '../oidc';
+import { backchannelLogoutUri, postLogoutUri, providerSupport, redirectUri } from '../oidc';
 import { inspectBackup, restoreFrom } from '../restore';
 import { clearSessionCookie } from '../sessions';
 
@@ -53,6 +53,8 @@ export function adminRoutes(app: FastifyInstance, db: DB, config: Config, backup
       ssoEnabled: !!config.oidc,
       ssoProvider: config.oidc?.provider ?? 'single sign-on',
       redirectUri: config.publicUrl ? redirectUri(config) : null,
+      backchannelLogoutUri: config.publicUrl ? backchannelLogoutUri(config) : null,
+      postLogoutUri: config.publicUrl ? postLogoutUri(config) : null,
       email: emailStatus(config),
       about: {
         version: config.version,
@@ -115,8 +117,7 @@ export function adminRoutes(app: FastifyInstance, db: DB, config: Config, backup
       throw badRequest('Fill in the public address, issuer URL, client ID and client secret first, then save.');
     }
     try {
-      const found = await discover(oidc);
-      return { ok: true, issuer: found.serverMetadata().issuer };
+      return { ok: true, ...(await providerSupport(oidc)) };
     } catch (err) {
       return { ok: false, message: err instanceof Error ? err.message : 'Could not reach the identity provider.' };
     }

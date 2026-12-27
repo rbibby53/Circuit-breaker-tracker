@@ -12,6 +12,7 @@ by itself: access comes from grants on locations (see [Access and roles](access.
   - [Authentik](#authentik)
   - [Keycloak](#keycloak)
   - [Other providers](#other-providers)
+- [Keeping up with the provider](#keeping-up-with-the-provider)
 - [Groups](#groups)
 - [Single sign-on only](#single-sign-on-only)
 
@@ -61,7 +62,9 @@ Sign out any of them, or all the others at once.
 Managers and admins can sign someone out everywhere from **People → Manage → Sign out
 everywhere**, for a lost laptop or someone leaving.
 
-Sign-ins last 30 days by default (**Settings → Sign-in → Stay signed in for**).
+Sign-ins last 30 days by default (**Settings → Sign-in → Stay signed in for**). A single
+sign-on sign-in is also [re-checked with the provider](#keeping-up-with-the-provider) once a
+day.
 
 ## Single sign-on
 
@@ -75,7 +78,14 @@ The setup is the same for every provider:
    `/api/auth/oidc/callback`, e.g. `https://breakers.example.com/api/auth/oidc/callback`.
 2. Fill in **Issuer URL**, **Client ID** and **Client secret** under **Settings → Single
    sign-on**.
-3. Save, then press **Test connection**.
+3. Save, then press **Test connection**. It says whether the provider can also sign people
+   out and end their sessions here.
+4. Optional: give the provider the **back-channel logout URI** and the **post-logout redirect
+   URI**, both shown on the same page. See
+   [Keeping up with the provider](#keeping-up-with-the-provider).
+
+Someone sent to the sign-in page from a link or a QR code lands back on that page after signing
+in.
 
 Accounts are matched by the provider's subject ID, never by email, so someone changing their
 email address keeps their account, and two providers cannot claim the same person by email.
@@ -100,6 +110,10 @@ Someone gets in with single sign-on when any of these apply:
    - **Client secret:** the secret _value_ (not its ID)
 4. Save, then press **Test connection**.
 
+Entra ID does not send back-channel logout, so the daily re-check is what catches someone
+removed there. For **Sign out of the provider too**, add the post-logout redirect URI shown on
+the Settings page as a second _Web_ redirect URI.
+
 To use Entra security groups, add a **groups claim** under **Token configuration** (Security
 groups, ID token). Entra sends group **object IDs**, not names, so use those IDs as group names
 in this app.
@@ -118,6 +132,14 @@ in this app.
      `https://auth.example.com/application/o/breakers/` (keep the slash at the end).
    - **Client ID** and **Client secret:** from the provider.
 4. Save, then press **Test connection**. The sign-in button reads **Sign in with Authentik**.
+5. Optional, Authentik 2025.8 or later: on the provider, set **Logout URI** to the back-channel
+   logout URI shown on the Settings page and **Logout method** to _Back-channel_. Signing out
+   of Authentik, an admin ending a session there, or deactivating the user then signs them out
+   here at once.
+
+With **Sign out of the provider too** on, Authentik runs the provider's **Invalidation flow**.
+Its default only signs the person out of this app; choose `default-invalidation-flow` on the
+provider to end their whole Authentik session.
 
 ### Keycloak
 
@@ -133,6 +155,9 @@ in this app.
    - **Client ID** and **Client secret**
    - **Scopes:** add `groups` if your mapper is on its own client scope.
 5. Save, then press **Test connection**.
+6. Optional: in the client's **Logout settings**, set **Backchannel logout URL** to the
+   back-channel logout URI shown on the Settings page, and add the post-logout redirect URI
+   under **Valid post logout redirect URIs**.
 
 To use realm roles instead of groups, set **Groups claim** to `realm_access.roles`.
 
@@ -141,6 +166,31 @@ To use realm roles instead of groups, set **Groups claim** to `realm_access.role
 Any OpenID Connect provider with discovery (`/.well-known/openid-configuration`) works:
 Authelia, Zitadel, Okta, Google Workspace and others. For **Authelia**, add `groups` to
 **Scopes**.
+
+## Keeping up with the provider
+
+A single sign-on sign-in is checked against the provider again after it is made, three ways.
+All are under **Settings → Single sign-on**.
+
+- **Re-check single sign-on every (hours)**, 24 by default. Once a sign-in is that old, the
+  next time the person opens or reloads the app their browser goes through the provider and
+  straight back to the page they were on. Someone still signed in at the provider is not asked
+  anything; anyone else gets the provider's sign-in page. Their groups are read again on the
+  way, and someone no longer allowed is signed out. A sign-in that has not been re-checked
+  after twice that long ends. Work in an open page is never interrupted: the re-check only
+  happens as a page loads. `0` turns it off.
+- **Back-channel logout**, for providers that have it (Authentik 2025.8 and later, Keycloak).
+  Give the provider the back-channel logout URI shown on the Settings page, which is your
+  public address followed by `/api/auth/oidc/backchannel-logout`. When someone signs out of
+  the provider, or is removed or deactivated there, the provider tells the app and their
+  single sign-on sessions here end at once. The provider must be able to reach that address.
+  Nothing needs turning on in the app.
+- **Sign out of the provider too**, off by default. Signing out here then also signs the person
+  out at the provider, so the next person at a shared computer cannot get back in with one
+  click. Some providers need the post-logout redirect URI shown on the Settings page (your
+  public address followed by `/login`) registered first.
+
+None of this touches password sign-ins or [API tokens](api.md).
 
 ## Groups
 
@@ -156,9 +206,9 @@ Groups come from the token's `groups` claim. Change **Groups claim** for another
   hand are never changed, and the last admin is never removed.
 - **Only allow these groups** refuses single sign-on for anyone outside them.
 
-People's groups are read each time they sign in with single sign-on, so a change in the
-provider applies at their next sign-in. To apply it sooner, use **People → Manage → Sign out
-everywhere**. Someone who also has a password keeps the groups from their last single sign-on
+People's groups are read each time they sign in with single sign-on and at each
+[re-check](#keeping-up-with-the-provider), so a change in the provider applies within a day.
+To apply it sooner, use **People → Manage → Sign out everywhere**. Someone who also has a password keeps the groups from their last single sign-on
 while they use the password. Changes to group access in the app apply straight away.
 
 ### Nested groups

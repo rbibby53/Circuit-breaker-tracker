@@ -593,4 +593,19 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX api_tokens_user ON api_tokens (user_id);
   `,
+  `
+  -- Single sign-on sessions remember who the provider says they are (issuer and subject) and the
+  -- provider's own session (sid), so the provider can end them (back-channel logout); when the
+  -- sign-in was last checked with the provider; and the ID token, to hand back when signing out
+  -- of the provider too. All null for password sessions.
+  ALTER TABLE sessions ADD COLUMN sso_issuer TEXT;
+  ALTER TABLE sessions ADD COLUMN sso_subject TEXT;
+  ALTER TABLE sessions ADD COLUMN sso_sid TEXT;
+  ALTER TABLE sessions ADD COLUMN sso_checked_at TEXT;
+  ALTER TABLE sessions ADD COLUMN sso_id_token TEXT;
+  CREATE INDEX sessions_sso ON sessions (sso_subject);
+
+  -- The page to go back to after single sign-on.
+  ALTER TABLE oidc_states ADD COLUMN next TEXT;
+  `,
 ];

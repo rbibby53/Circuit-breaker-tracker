@@ -13,7 +13,7 @@ import { HttpError } from './errors';
 import { logRequest, LogStream, safePath, setLogger } from './log';
 import { accessRoutes } from './routes/access';
 import { apiTokenRoutes } from './routes/apiTokens';
-import { authRoutes } from './routes/auth';
+import { authRoutes, BACKCHANNEL_LOGOUT_PATH } from './routes/auth';
 import { locationRoutes } from './routes/locations';
 import { exportRoutes } from './routes/export';
 import { panelRoutes } from './routes/panels';
@@ -156,11 +156,14 @@ export async function buildApp(
       }
       return;
     }
+    // The identity provider's own server posts its logout tokens here: no browser, no cookies.
+    // The signed token is the proof, checked in the route.
+    if (req.url.split('?')[0] === BACKCHANNEL_LOGOUT_PATH) return;
     // CSRF: browsers cannot add custom headers to cross-site form posts or simple requests.
     if (mutating && req.headers[CSRF_HEADER] !== '1') {
       return reply.code(403).send({ error: 'csrf', message: 'Missing request header.' });
     }
-    req.auth = loadAuth(db, req);
+    req.auth = loadAuth(db, req, settings.get('oidcRecheckHours'));
     if (mutating && req.auth?.readOnly && !READ_ONLY_ALLOWED.has(req.url.split('?')[0]!)) {
       return reply
         .code(403)
