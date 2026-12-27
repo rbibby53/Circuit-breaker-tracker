@@ -209,7 +209,7 @@ function MeterForm({
       </div>
       <fieldset className="field">
         <legend className="field-label">What it measures</legend>
-        <div className="segmented four" role="group" aria-label="What it measures">
+        <div className="segmented four wraps" role="group" aria-label="What it measures">
           {(
             [
               ['none', 'Not set'],
@@ -643,7 +643,7 @@ export function MetersListPage() {
       )}
       {list.length > 0 && (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
                 <th scope="col">Meter</th>
@@ -657,15 +657,19 @@ export function MetersListPage() {
             <tbody>
               {list.map((m) => (
                 <tr key={m.id}>
-                  <td>
+                  <td className="cards-head nowrap">
                     <Link className="strong" to={`/meters/${m.id}`}>
                       {m.name}
                     </Link>
                   </td>
-                  <td>{m.measures || <span className="muted">Not set</span>}</td>
-                  <td className="mono">{m.meterNumber}</td>
-                  <td className="mono">{[m.ctRatio, m.ptRatio].filter(Boolean).join(' · ')}</td>
-                  <td>
+                  <td data-label="Measures">{m.measures || <span className="muted">Not set</span>}</td>
+                  <td className="mono nowrap" data-label="Number">
+                    {m.meterNumber}
+                  </td>
+                  <td className="mono nowrap" data-label="CT / PT">
+                    {[m.ctRatio, m.ptRatio].filter(Boolean).join(' · ')}
+                  </td>
+                  <td data-label="Field check">
                     <CheckMark status={m.verifyStatus} />
                     <span className="small muted block">
                       {m.verifyStatus
@@ -673,7 +677,9 @@ export function MetersListPage() {
                         : 'Not checked'}
                     </span>
                   </td>
-                  <td className="small muted">{m.locationPath}</td>
+                  <td className="small muted" data-label="Where">
+                    {m.locationPath}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -92,7 +92,7 @@ export function AccessPage() {
           </div>
         ) : !selected ? (
           <div className="empty">
-            <p>Pick a location on the left to see who can see it and to invite people.</p>
+            <p>Pick a location to see who can see it and to invite people.</p>
           </div>
         ) : !(me.user.isAdmin || atLeast(selected.role, 'manager')) ? (
           <div className="empty">
@@ -145,7 +145,7 @@ function LocationAccess({ locationId, onSelect }: { locationId: number; onSelect
       </div>
 
       <div className="table-wrap">
-        <table className="table">
+        <table className="table table-cards">
           <caption>Who can see this {KIND_LABELS[a.location.kind].toLowerCase()}</caption>
           <thead>
             <tr>
@@ -161,23 +161,23 @@ function LocationAccess({ locationId, onSelect }: { locationId: number; onSelect
           <tbody>
             {a.admins.map((u) => (
               <tr key={`admin-${u.id}`}>
-                <td>
+                <td className="cards-head">
                   <Person name={u.displayName} sub={u.username} avatarUrl={u.avatarUrl} />
                 </td>
-                <td>
+                <td data-label="Role">
                   <span className="role role-admin">Admin</span>
                 </td>
-                <td>Anyone</td>
-                <td>Everywhere</td>
-                <td />
+                <td data-label="Can invite">Anyone</td>
+                <td data-label="Granted on">Everywhere</td>
+                <td className="actions" />
               </tr>
             ))}
             {a.applies.map((g) => (
               <tr key={g.id}>
-                <td>
+                <td className="cards-head">
                   <Person name={g.user.displayName} sub={g.user.username} avatarUrl={g.user.avatarUrl} />
                 </td>
-                <td>
+                <td data-label="Role">
                   {g.canManage && !readOnly ? (
                     <select
                       aria-label={`Role for ${g.user.displayName}`}
@@ -194,7 +194,7 @@ function LocationAccess({ locationId, onSelect }: { locationId: number; onSelect
                     <span className={`role role-${g.role}`}>{ROLE_LABELS[g.role]}</span>
                   )}
                 </td>
-                <td>
+                <td data-label="Can invite">
                   {g.role !== 'manager' ? (
                     <span className="muted">—</span>
                   ) : g.canManage && !readOnly ? (
@@ -215,7 +215,7 @@ function LocationAccess({ locationId, onSelect }: { locationId: number; onSelect
                     INVITE_LIMIT_LABELS[g.inviteLimit ?? 'viewer']
                   )}
                 </td>
-                <td>
+                <td data-label="Granted on">
                   <div className="cell-stack">
                     <span className="strong">{g.locationName}</span>
                     <span className="muted small">

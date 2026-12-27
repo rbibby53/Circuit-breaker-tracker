@@ -110,7 +110,7 @@ export function UsersPage() {
       )}
       <InviteDialog open={inviting} onClose={() => setInviting(false)} />
       <div className="table-wrap">
-        <table className="table">
+        <table className="table table-cards">
           <thead>
             <tr>
               <th>Person</th>
@@ -125,7 +125,7 @@ export function UsersPage() {
           <tbody>
             {shown.map((u) => (
               <tr key={u.id} className={u.disabled ? 'is-disabled' : undefined}>
-                <td>
+                <td className="cards-head">
                   <div className="person">
                     <Avatar name={u.displayName} url={u.avatarUrl} light />
                     <span className="cell-stack">
@@ -148,7 +148,7 @@ export function UsersPage() {
                     </span>
                   </div>
                 </td>
-                <td>
+                <td data-label="Signs in with">
                   {[
                     u.hasPassword ? (u.totp ? 'Password + code' : 'Password') : null,
                     u.identities.length ? ssoLabel : null,
@@ -156,7 +156,7 @@ export function UsersPage() {
                     .filter(Boolean)
                     .join(' + ') || '—'}
                 </td>
-                <td>
+                <td data-label="Access">
                   {u.isAdmin ? (
                     'Everywhere'
                   ) : u.grants.length === 0 ? (
@@ -173,7 +173,7 @@ export function UsersPage() {
                     </ul>
                   )}
                 </td>
-                <td>{relativeTime(u.lastSeenAt)}</td>
+                <td data-label="Last seen">{relativeTime(u.lastSeenAt)}</td>
                 <td className="actions">
                   {u.id === me.realUser.id && !me.viewingAs && (
                     <Link className="btn btn-sm btn-dark" to="/account">
