@@ -441,7 +441,12 @@ function RestoreBackup({
   const box = useRef<HTMLDivElement>(null);
   // Bring the confirmation into view when a saved backup is picked further up the page.
   useEffect(() => {
-    if (pending) box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (pending) {
+      box.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    }
   }, [pending]);
 
   const upload = useMutation({
