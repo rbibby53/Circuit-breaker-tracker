@@ -4,6 +4,15 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+## 1.8.0 — 2026-12-27
+
+### Added
+
+- **Single sign-on uses a person's preferred name.** A new account made by single sign-on is named
+  by the provider's `nickname` claim when it sends one, and by the full name otherwise. A `nickname`
+  that is only the sign-in name (Authentik's default) is ignored. Existing accounts keep the name
+  they have; anyone can still change theirs under their profile.
+
 ## 1.7.1 — 2026-12-20
 
 ### Security
