@@ -4,6 +4,8 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+## 1.9.0 — 2026-12-27
+
 ### Added
 
 - **The provider can sign people out here (back-channel logout).** Give your identity provider
