@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { completeOidcLogin, ssoEmail } from '../src/routes/auth';
+import { completeOidcLogin, ssoDisplayName, ssoEmail } from '../src/routes/auth';
 import type { DB } from '../src/db';
 import { Client, PASSWORD, createLocation, invite, setupAdmin, testApp } from './helpers';
 
@@ -287,6 +287,26 @@ describe('single sign-on', () => {
     expect(ssoEmail({ email: null, preferredUsername: 'Ryan.B@Contoso.com' })).toBe('ryan.b@contoso.com');
     expect(ssoEmail({ email: 'Mail@Contoso.com', preferredUsername: 'upn@contoso.com' })).toBe('mail@contoso.com');
     expect(ssoEmail({ email: null, preferredUsername: 'ryan' })).toBeNull();
+  });
+
+  it('names a new account by the preferred name when the provider sends one', async () => {
+    const who = { name: 'Robert Bibby', preferredUsername: 'robert.b' };
+    expect(ssoDisplayName({ ...who, nickname: '  Bobby \n B ' })).toBe('Bobby B');
+    expect(ssoDisplayName({ ...who, nickname: 'Robert.B' })).toBe('Robert Bibby'); // only the sign-in name
+    expect(ssoDisplayName({ ...who, nickname: null })).toBe('Robert Bibby');
+    expect(ssoDisplayName(who)).toBe('Robert Bibby');
+    expect(ssoDisplayName({ name: null, preferredUsername: 'robert.b', nickname: ' ' })).toBeNull();
+
+    const s = await scenario();
+    const link = (await s.admin.post(`/api/locations/${s.campus}/invites`, { role: 'viewer' })).body.url as string;
+    const token = link.split('/invite/')[1]!;
+    const made = await completeOidcLogin(
+      db,
+      { ...claims, subject: 'nick', email: 'bob@ksu.example', ...who, nickname: 'Bobby' },
+      { inviteToken: token, linkUserId: null },
+    );
+    const users = (await s.admin.get('/api/users')).body as any[];
+    expect(users.find((u) => u.id === made.userId)).toMatchObject({ username: 'robert.b', displayName: 'Bobby' });
   });
 
   it("fills in a missing email on sign-in or linking, without overwriting or taking someone else's", async () => {

@@ -99,6 +99,8 @@ export interface OidcClaims {
   email: string | null;
   name: string | null;
   preferredUsername: string | null;
+  /** The `nickname` claim: what the person likes to be called, when the provider sends one. */
+  nickname?: string | null;
   /** The groups claim, or null when the provider sent none. */
   groups: string[] | null;
 }
@@ -158,6 +160,7 @@ export async function finishOidc(
       email: str(c.email),
       name: str(c.name),
       preferredUsername: str(c.preferred_username),
+      nickname: str(c.nickname),
       groups,
     },
     state: { inviteToken: row.invite_token, linkUserId: row.link_user_id },

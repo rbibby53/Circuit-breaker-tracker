@@ -365,6 +365,17 @@ export function ssoEmail(claims: Pick<OidcClaims, 'email' | 'preferredUsername'>
   return email ? email.trim().toLowerCase() : null;
 }
 
+/**
+ * What to call a new SSO account: the person's preferred name when the provider sends one (the
+ * `nickname` claim), else their full name. Some providers put the sign-in name in `nickname`
+ * (Authentik does by default); that is not a preferred name, so it is ignored.
+ */
+export function ssoDisplayName(claims: Pick<OidcClaims, 'name' | 'nickname' | 'preferredUsername'>): string | null {
+  const nickname = (claims.nickname ?? '').split(/\s+/).filter(Boolean).join(' ').slice(0, 40);
+  const isSignInName = nickname.toLowerCase() === (claims.preferredUsername ?? '').trim().toLowerCase();
+  return nickname && !isSignInName ? nickname : claims.name;
+}
+
 /** Give an account the SSO email when it has none yet and nobody else uses it. Never overwrites. */
 function fillEmail(db: DB, userId: number, email: string | null): void {
   if (!email) return;
@@ -530,7 +541,7 @@ async function createSsoUser(
   const base = claims.preferredUsername ?? claims.email ?? `sso-${claims.subject.slice(0, 8)}`;
   const user = await createUser(db, {
     username: uniqueUsername(db, base),
-    displayName: claims.name ?? claims.preferredUsername ?? claims.email ?? 'New user',
+    displayName: ssoDisplayName(claims) ?? claims.preferredUsername ?? claims.email ?? 'New user',
     email: null,
   });
   fillEmail(db, user.id, email);
