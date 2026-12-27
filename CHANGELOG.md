@@ -4,6 +4,8 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+## 1.10.0 — 2026-12-27
+
 ### Added
 
 - **People are found by nickname or full name.** Their full name and nickname from single sign-on are
