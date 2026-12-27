@@ -32,6 +32,9 @@ export interface UserRow {
   sso_groups_at: string | null;
   /** 1 when is_admin was set by an admin group, so leaving the group takes it away. */
   admin_from_sso: number;
+  /** Full name and nickname from their last single sign-on. */
+  sso_name: string | null;
+  sso_nickname: string | null;
 }
 
 /** Access for everyone in a single sign-on group. */
@@ -89,10 +92,35 @@ export function gravatarUrl(email: string | null): string | null {
   return `https://gravatar.com/avatar/${hash}?s=96&d=404`;
 }
 
+/** Their full name and nickname from single sign-on, leaving out the one already shown. */
+export function otherNamesOf(u: Pick<UserRow, 'display_name' | 'sso_name' | 'sso_nickname'>): string[] {
+  const seen = new Set([u.display_name.toLowerCase()]);
+  return [u.sso_name, u.sso_nickname].filter((n): n is string => {
+    if (!n || seen.has(n.toLowerCase())) return false;
+    seen.add(n.toLowerCase());
+    return true;
+  });
+}
+
+/**
+ * Field checks keep the name of whoever made them, as it was then. This gives the name that person
+ * is shown by now, when exactly one account goes by it, so a nickname doesn't split their checks.
+ */
+export function currentNames(db: DB): (name: string) => string {
+  const byName = new Map<string, string | null>();
+  for (const u of db.prepare('SELECT * FROM users').all() as UserRow[])
+    for (const n of [u.display_name, ...otherNamesOf(u)]) {
+      const key = n.toLowerCase();
+      byName.set(key, byName.has(key) ? null : u.display_name);
+    }
+  return (name) => byName.get(name.toLowerCase()) ?? name;
+}
+
 export const toSummary = (u: UserRow): UserSummary => ({
   id: u.id,
   username: u.username,
   displayName: u.display_name,
+  otherNames: otherNamesOf(u),
   email: u.email,
   isAdmin: !!u.is_admin,
   avatarUrl: gravatarUrl(u.email),

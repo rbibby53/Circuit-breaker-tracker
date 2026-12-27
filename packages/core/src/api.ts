@@ -12,6 +12,8 @@ export interface UserSummary {
   id: number;
   username: string;
   displayName: string;
+  /** Other names they go by (full name, nickname) from single sign-on, not counting `displayName`. */
+  otherNames: string[];
   email: string | null;
   isAdmin: boolean;
   /** Gravatar picture for their email; the page shows initials when there is none. */
@@ -185,6 +187,8 @@ export interface ActivityItem {
   at: string;
   user: string;
   actingAs: string | null;
+  /** What those people are called now, nickname and full name, so the log can be filtered by either. */
+  names: string[];
   action: string;
   entity: string;
   entityId: number | null;

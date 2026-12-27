@@ -28,7 +28,16 @@ import type { Config } from '../config';
 import { actorOf, requireAdmin, requireAuth, requireRealAdmin } from '../context';
 import { now, type DB } from '../db';
 import { assertCheck, badRequest, conflict, forbidden, idParam, notFound, parse } from '../errors';
-import { AccessData, getUser, ssoGroupsOf, toActor, toSummary, type GrantRow, type UserRow } from '../repo';
+import {
+  AccessData,
+  getUser,
+  otherNamesOf,
+  ssoGroupsOf,
+  toActor,
+  toSummary,
+  type GrantRow,
+  type UserRow,
+} from '../repo';
 import { emailStatus, inviteMessage, resetMessage, sendMail } from '../mail';
 import { destroyUserSessions } from '../sessions';
 import { daysFromNow, hoursFromNow, newToken } from '../tokens';
@@ -699,7 +708,9 @@ export function accessRoutes(app: FastifyInstance, db: DB, config: Config): void
       .all(...params, limit) as {
       id: number;
       at: string;
+      user_id: number | null;
       user_name: string | null;
+      acting_as_user_id: number | null;
       acting_as_name: string | null;
       action: string;
       entity: string;
@@ -708,11 +719,25 @@ export function accessRoutes(app: FastifyInstance, db: DB, config: Config): void
       location_label: string | null;
       summary: string;
     }[];
+    // Entries keep the name someone had at the time. Add what they are called now, for people the
+    // reader may see (admins are listed to every manager).
+    const users = usersById();
+    const namesOf = (id: number | null): string[] => {
+      const u = id === null ? undefined : users.get(id);
+      if (!u) return [];
+      const theirs = access.grants.filter((g) => g.userId === u.id);
+      if (!actor.isAdmin && !u.is_admin && !canSeeUser(actor, theirs, access.nodes, access.grants)) return [];
+      return [u.display_name, ...otherNamesOf(u)];
+    };
+    const names = new Map(
+      [...new Set(rows.flatMap((r) => [r.user_id, r.acting_as_user_id]))].map((id) => [id, namesOf(id)]),
+    );
     return rows.map((r) => ({
       id: r.id,
       at: r.at,
       user: r.user_name ?? 'System',
       actingAs: r.acting_as_name,
+      names: [...names.get(r.user_id)!, ...names.get(r.acting_as_user_id)!],
       action: r.action,
       entity: r.entity,
       entityId: r.entity_id,

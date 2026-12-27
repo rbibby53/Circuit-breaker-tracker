@@ -13,3 +13,4 @@ export * from './topology';
 export * from './devices';
 export * from './voltage';
 export * from './importer';
+export * from './names';

@@ -97,8 +97,8 @@ a tenant, a contractor, the night shift.
 
 ## Checking someone's access
 
-- **People** lists everyone you can manage, with their access. Search by name, email or
-  location.
+- **People** lists everyone you can manage, with their access. Search by name, nickname,
+  email or location: someone shown by a nickname is found by their full name too.
 - **Access** on a location shows who can see it and why (a grant there, a grant above it, or a
   group), who has access to places inside it, and the admins.
 - **View as** (admins) shows the app exactly as someone else sees it, read-only. A banner shows

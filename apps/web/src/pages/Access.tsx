@@ -162,7 +162,11 @@ function LocationAccess({ locationId, onSelect }: { locationId: number; onSelect
             {a.admins.map((u) => (
               <tr key={`admin-${u.id}`}>
                 <td className="cards-head">
-                  <Person name={u.displayName} sub={u.username} avatarUrl={u.avatarUrl} />
+                  <Person
+                    name={u.displayName}
+                    sub={[...u.otherNames, u.username].join(' · ')}
+                    avatarUrl={u.avatarUrl}
+                  />
                 </td>
                 <td data-label="Role">
                   <span className="role role-admin">Admin</span>
@@ -175,7 +179,11 @@ function LocationAccess({ locationId, onSelect }: { locationId: number; onSelect
             {a.applies.map((g) => (
               <tr key={g.id}>
                 <td className="cards-head">
-                  <Person name={g.user.displayName} sub={g.user.username} avatarUrl={g.user.avatarUrl} />
+                  <Person
+                    name={g.user.displayName}
+                    sub={[...g.user.otherNames, g.user.username].join(' · ')}
+                    avatarUrl={g.user.avatarUrl}
+                  />
                 </td>
                 <td data-label="Role">
                   {g.canManage && !readOnly ? (
@@ -456,7 +464,7 @@ function AddExistingForm({
             <option value="">Choose…</option>
             {options.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.displayName} ({u.username})
+                {u.displayName} ({[...u.otherNames, u.username].join(', ')})
               </option>
             ))}
           </select>

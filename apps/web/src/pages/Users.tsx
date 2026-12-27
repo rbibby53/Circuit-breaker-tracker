@@ -1,4 +1,4 @@
-import { ROLE_LABELS, type CreatedLink, type UserListItem } from '@cbt/core';
+import { ROLE_LABELS, matchesWords, type CreatedLink, type UserListItem } from '@cbt/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -55,14 +55,8 @@ export function UsersPage() {
   }
 
   const isAdmin = me.user.isAdmin && !me.viewingAs;
-  const q = query.trim().toLowerCase();
-  const shown = (users.data ?? []).filter(
-    (u) =>
-      !q ||
-      [u.displayName, u.username, u.email ?? '', ...u.grants.map((g) => g.locationPath)]
-        .join(' ')
-        .toLowerCase()
-        .includes(q),
+  const shown = (users.data ?? []).filter((u) =>
+    matchesWords(query, [u.displayName, ...u.otherNames, u.username, u.email, ...u.grants.map((g) => g.locationPath)]),
   );
   const managed = users.data?.find((u) => u.id === managing) ?? null;
   const canViewAs = me.realUser.isAdmin && !me.viewingAs;
@@ -95,7 +89,7 @@ export function UsersPage() {
       <input
         type="search"
         className="people-search"
-        placeholder="Find someone by name, username, email or location"
+        placeholder="Find someone by name, nickname, email or location"
         aria-label="Find someone"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -142,7 +136,7 @@ export function UsersPage() {
                         {u.disabled && <span className="role">Disabled</span>}
                       </span>
                       <span className="muted small">
-                        {u.username}
+                        {[...u.otherNames, u.username].join(' · ')}
                         {u.email ? ` · ${u.email}` : ''}
                       </span>
                     </span>

@@ -1,4 +1,4 @@
-import type { ActivityItem } from '@cbt/core';
+import { matchesWords, type ActivityItem } from '@cbt/core';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -53,11 +53,9 @@ export function ActivityPage() {
     );
   }
 
-  const q = filter.trim().toLowerCase();
+  const q = filter.trim();
   const all = items.data?.pages.flat() ?? [];
-  const shown = q
-    ? all.filter((i) => `${i.user} ${i.actingAs ?? ''} ${i.summary} ${i.locationPath ?? ''}`.toLowerCase().includes(q))
-    : all;
+  const shown = all.filter((i) => matchesWords(q, [i.user, i.actingAs, ...i.names, i.summary, i.locationPath]));
   const days: { label: string; items: ActivityItem[] }[] = [];
   for (const i of shown) {
     const label = dayLabel(i.at);
