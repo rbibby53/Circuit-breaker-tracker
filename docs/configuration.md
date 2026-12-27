@@ -50,20 +50,24 @@ or leave it out (`https://host` and `https://host/breakers` give the same links)
 
 See [Sign-in](sign-in.md) for setting up Microsoft Entra ID, Authentik and Keycloak.
 
-| Setting                     | Variable               | Default                | What it does                                                                                     |
-| --------------------------- | ---------------------- | ---------------------- | ------------------------------------------------------------------------------------------------ |
-| Issuer URL                  | `OIDC_ISSUER`          | (blank)                | The provider's issuer.                                                                           |
-| Client ID                   | `OIDC_CLIENT_ID`       | (blank)                | From the provider.                                                                               |
-| Client secret               | `OIDC_CLIENT_SECRET`   | (blank)                | From the provider. Stored in the database and never shown again.                                 |
-| Button text                 | `OIDC_LABEL`           | (blank)                | Text on the sign-in button. Blank picks one from the issuer, e.g. "Sign in with Authentik".      |
-| Scopes                      | `OIDC_SCOPES`          | `openid profile email` | Add `groups` for providers that need it, such as Authelia or Keycloak.                           |
-| Groups claim                | `OIDC_GROUPS_CLAIM`    | `groups`               | The claim listing someone's groups. Dots for a nested claim, e.g. `realm_access.roles`.          |
-| Admin groups                | `OIDC_ADMIN_GROUPS`    | (blank)                | Comma-separated. Members are admins, and stop being admins when they leave.                      |
-| Only allow these groups     | `OIDC_ALLOWED_GROUPS`  | (blank)                | Comma-separated. Single sign-on is refused for anyone in none of them.                           |
-| Create accounts from groups | `OIDC_CREATE_ACCOUNTS` | on                     | Makes an account on first sign-in when someone's groups give them access, with no invite needed. |
+| Setting                               | Variable               | Default                | What it does                                                                                                                         |
+| ------------------------------------- | ---------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Issuer URL                            | `OIDC_ISSUER`          | (blank)                | The provider's issuer.                                                                                                               |
+| Client ID                             | `OIDC_CLIENT_ID`       | (blank)                | From the provider.                                                                                                                   |
+| Client secret                         | `OIDC_CLIENT_SECRET`   | (blank)                | From the provider. Stored in the database and never shown again.                                                                     |
+| Button text                           | `OIDC_LABEL`           | (blank)                | Text on the sign-in button. Blank picks one from the issuer, e.g. "Sign in with Authentik".                                          |
+| Scopes                                | `OIDC_SCOPES`          | `openid profile email` | Add `groups` for providers that need it, such as Authelia or Keycloak.                                                               |
+| Groups claim                          | `OIDC_GROUPS_CLAIM`    | `groups`               | The claim listing someone's groups. Dots for a nested claim, e.g. `realm_access.roles`.                                              |
+| Admin groups                          | `OIDC_ADMIN_GROUPS`    | (blank)                | Comma-separated. Members are admins, and stop being admins when they leave.                                                          |
+| Only allow these groups               | `OIDC_ALLOWED_GROUPS`  | (blank)                | Comma-separated. Single sign-on is refused for anyone in none of them.                                                               |
+| Create accounts from groups           | `OIDC_CREATE_ACCOUNTS` | on                     | Makes an account on first sign-in when someone's groups give them access, with no invite needed.                                     |
+| Re-check single sign-on every (hours) | `OIDC_RECHECK_HOURS`   | `24`                   | 0–8760. How often a single sign-on sign-in goes back through the provider, when the person next opens the app. `0`: only at sign-in. |
+| Sign out of the provider too          | `OIDC_SIGN_OUT`        | off                    | Signing out here also signs the person out at the provider.                                                                          |
 
 Single sign-on is on once the issuer, client ID, client secret **and** the public address
-are all filled in.
+are all filled in. The Settings page then shows the redirect URI, the back-channel logout URI
+and the post-logout redirect URI to give the provider; see
+[Keeping up with the provider](sign-in.md#keeping-up-with-the-provider).
 
 **Group access** (a group → a role on a location) is on the same page. It is stored in the
 database and has no environment variable.

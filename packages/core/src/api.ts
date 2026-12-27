@@ -24,6 +24,11 @@ export interface MeResponse {
   /** The signed-in user. Differs from `user` only while viewing as someone else. */
   realUser: UserSummary;
   viewingAs: boolean;
+  /**
+   * This single sign-on session is due its re-check with the provider. The web app goes back
+   * through the provider when it next loads (not mid-edit).
+   */
+  ssoRecheck: boolean;
   hasPassword: boolean;
   identities: { provider: string; email: string | null }[];
   /** Two-step sign-in with an authenticator app is on for password sign-in. */
@@ -605,6 +610,9 @@ export interface AdminSettingsResponse {
   ssoProvider: string;
   /** What to register as the redirect URI with the identity provider. */
   redirectUri: string | null;
+  /** Where the provider can send its logout tokens (back-channel logout), and people after signing them out. */
+  backchannelLogoutUri: string | null;
+  postLogoutUri: string | null;
   /** Whether email is set up, and what is missing when it is not. */
   email: { enabled: boolean; problem: string | null };
   about: {

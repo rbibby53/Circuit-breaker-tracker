@@ -56,6 +56,8 @@ export interface Settings {
   oidcAdminGroups: string;
   oidcAllowedGroups: string;
   oidcCreateAccounts: boolean;
+  oidcRecheckHours: number;
+  oidcSignOut: boolean;
   inviteDays: number;
   resetHours: number;
   smtpHost: string;
@@ -238,6 +240,28 @@ export const SETTING_DEFS: SettingDef[] = [
     type: 'boolean',
     env: 'OIDC_CREATE_ACCOUNTS',
     default: true,
+  },
+  {
+    key: 'oidcRecheckHours',
+    group: 'sso',
+    label: 'Re-check single sign-on every (hours)',
+    description:
+      'How often someone signed in with single sign-on goes back through the provider, so a change to their groups applies and someone removed there is stopped. It happens when they next open the app, without asking them anything while the provider still knows them. 0: only when they sign in.',
+    type: 'int',
+    env: 'OIDC_RECHECK_HOURS',
+    default: 24,
+    min: 0,
+    max: 8760,
+  },
+  {
+    key: 'oidcSignOut',
+    group: 'sso',
+    label: 'Sign out of the provider too',
+    description:
+      'Signing out here also signs the person out of the provider, so the next person at a shared computer cannot get in with one click. Off: signing out only ends the session here. Some providers need the app’s sign-in page registered as a post-logout redirect URI.',
+    type: 'boolean',
+    env: 'OIDC_SIGN_OUT',
+    default: false,
   },
   {
     key: 'inviteDays',

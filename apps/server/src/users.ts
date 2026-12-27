@@ -41,6 +41,7 @@ export function meResponse(db: DB, auth: AuthState): MeResponse {
     user: toSummary(auth.user),
     realUser: toSummary(auth.realUser),
     viewingAs: viewingAs(auth),
+    ssoRecheck: !!auth.ssoRecheck,
     hasPassword: !!auth.realUser.password_hash,
     identities,
     totp: !!auth.realUser.totp_enabled_at,

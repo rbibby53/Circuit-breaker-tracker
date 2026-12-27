@@ -23,11 +23,13 @@ export function Layout() {
     },
   });
   const logout = useMutation({
-    mutationFn: () => api.post('/api/auth/logout'),
-    onSuccess: () => {
+    mutationFn: () => api.post<{ ok: true; redirect?: string }>('/api/auth/logout'),
+    onSuccess: (r) => {
       clearOfflineData();
       qc.clear();
-      navigate('/login');
+      // With "Sign out of the provider too", finish at the provider; it sends people back to the sign-in page.
+      if (r.redirect) window.location.assign(r.redirect);
+      else navigate('/login');
     },
   });
 

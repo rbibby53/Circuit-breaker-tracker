@@ -230,6 +230,9 @@ importers:
       fastify:
         specifier: ^5.12.10
         version: 5.12.10
+      jose:
+        specifier: 6.3.1
+        version: 6.3.1
       nodemailer:
         specifier: ^10.6.8
         version: 10.6.8
