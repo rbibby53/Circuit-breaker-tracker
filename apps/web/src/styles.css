@@ -1716,9 +1716,10 @@ a:focus-visible {
 .search-results {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  /* Anchored to the right edge of the box, so a narrow box near the edge of the window never pushes it off screen. */
   right: 0;
-  min-width: 300px;
+  width: max(100%, 340px);
+  max-width: calc(100vw - 24px);
   max-height: 70vh;
   overflow: auto;
   z-index: 40;
@@ -1764,10 +1765,50 @@ a:focus-visible {
 .search-main {
   min-width: 0;
 }
+/* Managers and admins have more links than fit beside the app name on a laptop. Keep the bar to
+   one row: tighten the links first, then drop the app name (the mark stays), then the person's name. */
+.userchip-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 721px) and (max-width: 1480px) {
+  .topbar:has(.topnav a:nth-child(6)) {
+    gap: 12px 14px;
+  }
+  .topbar:has(.topnav a:nth-child(6)) .topnav {
+    gap: 0;
+  }
+  .topbar:has(.topnav a:nth-child(6)) .topnav a {
+    padding: 8px 9px;
+  }
+}
+@media (min-width: 721px) and (max-width: 1400px) {
+  .topbar:has(.topnav a:nth-child(6)) .brand-text {
+    display: none;
+  }
+}
+@media (min-width: 721px) and (max-width: 1140px) {
+  .topbar:has(.topnav a:nth-child(6)) .userchip-name,
+  .topbar:has(.topnav a:nth-child(6)) .userchip .chip {
+    display: none;
+  }
+}
 @media (max-width: 720px) {
   .topbar {
-    gap: 10px 12px;
-    padding: 10px 12px;
+    gap: 6px 12px;
+    padding: 8px 12px 10px;
+  }
+  /* Finger-sized: the mark and the picture are links too. */
+  .brand,
+  .userchip {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .brand {
+    justify-content: flex-start;
   }
   .brand-text,
   .userchip-name,
@@ -1786,13 +1827,26 @@ a:focus-visible {
     scrollbar-width: none;
   }
   .topnav a {
-    padding: 8px 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 10px;
     white-space: nowrap;
+  }
+  .topnav .nav-count {
+    margin-left: 0;
   }
   .search {
     order: 4;
     flex: 1 1 100%;
     max-width: none;
+  }
+  .search input {
+    min-height: 44px;
+  }
+  .search-results {
+    width: 100%;
   }
   .app-footer {
     padding: 12px;
