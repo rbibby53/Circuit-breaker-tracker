@@ -13,13 +13,35 @@ page, and applies straight away without a restart.
 
 These are read only from the container's environment:
 
-| Variable                           | Default | Purpose                                                                                                                                                 |
-| ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                             | `2757`  | Port to listen on.                                                                                                                                      |
-| `DATA_DIR`                         | `/data` | Where `breakers.db` and the `backups` folder live. Mount a volume here.                                                                                 |
-| `BASE_PATH`                        | (none)  | Serve the app under a path, e.g. `/breakers`, behind a proxy that forwards the full path. See [Under a path](install.md#under-a-path-such-as-breakers). |
-| `TZ`                               | `UTC`   | Time zone for the log and for when daily backups run, e.g. `America/Chicago`.                                                                           |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | (none)  | Create the first admin at startup instead of using the setup screen. Ignored once any user exists.                                                      |
+| Variable                           | Default            | Purpose                                                                                                                                                 |
+| ---------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                             | `2757`             | Port to listen on.                                                                                                                                      |
+| `DATA_DIR`                         | `/data`            | Where `breakers.db` and the `backups` folder live. Mount a volume here.                                                                                 |
+| `BASE_PATH`                        | (none)             | Serve the app under a path, e.g. `/breakers`, behind a proxy that forwards the full path. See [Under a path](install.md#under-a-path-such-as-breakers). |
+| `TZ`                               | `UTC`              | Time zone for the log and for when daily backups run, e.g. `America/Chicago`.                                                                           |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | (none)             | Create the first admin at startup instead of using the setup screen. Ignored once any user exists.                                                      |
+| `ANTHROPIC_API_KEY`                | (none)             | Turns on **Import from a photo** (below). Without it the feature is off and nothing is sent anywhere.                                                   |
+| `ANTHROPIC_BASE_URL`               | (none)             | Send those requests to your own gateway or proxy instead of `api.anthropic.com`.                                                                        |
+| `CLAUDE_MODEL`                     | `claude-haiku-5-5` | Model that reads the photo. Try `claude-sonnet-5-5` if handwriting is read poorly.                                                                      |
+| `CLAUDE_TIMEOUT`                   | `90`               | Seconds to wait for a reading.                                                                                                                          |
+| `CLAUDE_DAILY_LIMIT`               | `100`              | Most photos read per day, for everyone together. `0` = no limit.                                                                                        |
+
+### Import from a photo (optional)
+
+With `ANTHROPIC_API_KEY` set, the import page can read a photo of a panel schedule (the card inside
+the door, or a printed directory) with Anthropic's Claude API and fill the paste box for you. It is
+off by default. What to know before turning it on:
+
+- **What is sent:** the photo, scaled down, and nothing else: no names, locations or existing circuits.
+  It goes to Anthropic (or to `ANTHROPIC_BASE_URL`), so don't turn it on for sites whose panel
+  schedules may not leave the building.
+- **Nothing is saved by the reading.** It only fills the import page; the usual column matching and
+  review still come before anything changes, and a reading can be wrong, so check it against the photo.
+- **Who can use it:** admins and anyone who can edit at least one location. At most 10 photos a minute
+  per person, plus the daily limit above.
+- **When it can't be reached** (no credit, wrong key, network down) the page says so in plain words and
+  pasting or choosing a CSV works as before. After such a failure the app waits a few minutes before
+  trying again.
 
 ## Settings
 

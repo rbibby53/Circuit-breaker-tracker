@@ -22,6 +22,7 @@ import {
   type PanelDetail,
   type PanelLayout,
   type PanelSummary,
+  type PhotoImportResult,
   type PlaceCandidate,
   type SavePanelResponse,
 } from '@cbt/core';
@@ -29,8 +30,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, errorMessage } from '../api';
-import { useCurrentUser } from '../auth';
+import { useAuthConfig, useCurrentUser } from '../auth';
 import { ErrorNote } from '../components/ui';
+import { pictureForReading } from '../lib/photo';
 import { useTitle } from '../lib/useTitle';
 import { siteOf } from '../panel/serves';
 import { feedKey, fromDetail, newKey, toRequest, type EditBreaker, type EditPanel } from '../panel/state';
@@ -183,6 +185,29 @@ export function ImportPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
+  const [photoNote, setPhotoNote] = useState('');
+  const photoImport = useAuthConfig().data?.photoImport ?? false;
+
+  // Import from a photo (only when the server has it set up): the directory comes back as rows of
+  // text, which then go through the same column matching and review as a pasted sheet.
+  const readPhoto = async (file: File) => {
+    setError(null);
+    setPhotoNote('');
+    setBusy('Reading the picture… this can take half a minute.');
+    try {
+      const read = await api.upload<PhotoImportResult>('/api/import/photo', await pictureForReading(file));
+      setFileName(file.name);
+      setText(read.text);
+      if (read.panel && panelName === null && !startPanel) setPanelName(read.panel);
+      setPhotoNote(
+        `Read ${plural(read.rows, 'circuit')}${read.panel ? ` for ${read.panel}` : ''}. Check them against the panel on the Review step before saving.${read.note ? ` ${read.note}` : ''}`,
+      );
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(null);
+    }
+  };
   const details = useRef(new Map<number, PanelDetail>());
 
   // Rooms the person can add panels to, nearest the place they came from first.
@@ -468,6 +493,30 @@ export function ImportPage() {
 
       {step === 'source' && (
         <section className="panel stack" aria-label="Choose data">
+          {photoImport && !readOnly && (
+            <label className="field">
+              <span className="field-label">Photo of the panel’s circuit directory</span>
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                disabled={!!busy}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) await readPhoto(f);
+                }}
+              />
+              <span className="muted small">
+                The card inside the panel door, or a PDF of a panel schedule. Take it straight on, in good light. It is
+                sent to Claude, an AI service run by Anthropic, to be read; nothing is saved until you have reviewed it.
+              </span>
+              {photoNote && (
+                <span className="small" role="status">
+                  {photoNote}
+                </span>
+              )}
+            </label>
+          )}
           <label className="field">
             <span className="field-label">CSV file</span>
             <input
@@ -493,6 +542,7 @@ export function ImportPage() {
               placeholder={'Panel\tCircuit\tDescription\tAmps\nLP-1A\t1\tLab 110 receptacles\t20'}
               onChange={(e) => {
                 setFileName('');
+                setPhotoNote('');
                 setText(e.target.value);
               }}
             />

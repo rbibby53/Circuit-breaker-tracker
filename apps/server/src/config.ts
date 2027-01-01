@@ -16,8 +16,22 @@ export interface StartupConfig {
   basePath: string;
   bootstrapAdmin: { username: string; password: string } | null;
   version: string;
+  /** Import from a photo (optional): set by ANTHROPIC_API_KEY. Null = off, nothing is sent anywhere. */
+  claude: ClaudeConfig | null;
   /** Kept for the settings store: environment variables pin settings. */
   env: NodeJS.ProcessEnv;
+}
+
+/** How to reach Claude (the Anthropic API), which reads pictures of circuit directories for the Import page. */
+export interface ClaudeConfig {
+  /** The API key, or a gateway's token for this app when baseUrl is set. */
+  apiKey: string;
+  /** A gateway that holds the real key and a budget; null = the Anthropic API itself. */
+  baseUrl: string | null;
+  model: string;
+  timeoutSeconds: number;
+  /** Pictures per day for the whole server; 0 = no limit. */
+  dailyLimit: number;
 }
 
 /** Startup values plus live settings (changes in the admin page apply without a restart). */
@@ -46,6 +60,23 @@ function int(v: string | undefined, fallback: number, name: string): number {
   return n;
 }
 
+function loadClaude(env: NodeJS.ProcessEnv): ClaudeConfig | null {
+  const apiKey = text(env.ANTHROPIC_API_KEY);
+  if (!apiKey) return null;
+  const baseUrl = text(env.ANTHROPIC_BASE_URL)?.replace(/\/+$/, '') ?? null;
+  if (baseUrl && !/^https?:\/\//i.test(baseUrl)) {
+    throw new Error(`ANTHROPIC_BASE_URL must start with http:// or https:// (got "${baseUrl}").`);
+  }
+  const limit = text(env.CLAUDE_DAILY_LIMIT);
+  return {
+    apiKey,
+    baseUrl,
+    model: text(env.CLAUDE_MODEL) ?? 'claude-haiku-5-5',
+    timeoutSeconds: int(env.CLAUDE_TIMEOUT, 90, 'CLAUDE_TIMEOUT'),
+    dailyLimit: limit === '0' ? 0 : int(limit, 100, 'CLAUDE_DAILY_LIMIT'),
+  };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): StartupConfig {
   const adminUser = text(env.ADMIN_USERNAME);
   const adminPassword = text(env.ADMIN_PASSWORD);
@@ -57,6 +88,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): StartupConfig 
     basePath: normaliseBasePath(env.BASE_PATH),
     bootstrapAdmin: adminUser && adminPassword ? { username: adminUser, password: adminPassword } : null,
     version: text(env.APP_VERSION) ?? (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'),
+    claude: loadClaude(env),
     env,
   };
 }

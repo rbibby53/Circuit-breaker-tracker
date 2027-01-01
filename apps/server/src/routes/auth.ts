@@ -65,6 +65,7 @@ export function authRoutes(app: FastifyInstance, db: DB, config: Config): void {
     apiTokens: config.settings.get('allowApiTokens'),
     email: emailStatus(config).enabled,
     passwordResetEmail: selfServiceResetOn(config),
+    photoImport: config.claude !== null,
     oidc: { enabled: !!config.oidc, label: config.oidc?.label ?? '', provider: config.oidc?.provider ?? '' },
   }));
 
