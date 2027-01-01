@@ -70,6 +70,19 @@ export interface AuthConfig {
   email: boolean;
   /** Whether the sign-in page offers "Forgot your password?" (a reset link by email). */
   passwordResetEmail: boolean;
+  /** Whether the Import page can read a picture of a circuit directory (needs ANTHROPIC_API_KEY). */
+  photoImport: boolean;
+}
+
+/** A circuit directory read from a picture, as text the spreadsheet import takes. */
+export interface PhotoImportResult {
+  /** Tab-separated rows with a header line: Circuit, Description, Amps, Poles. */
+  text: string;
+  rows: number;
+  /** The panel's name, when it was written on the directory. */
+  panel: string;
+  /** Anything the person should look at: lines that couldn't be read. */
+  note: string;
 }
 
 export interface LocationDto {

@@ -4,6 +4,16 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+### Added
+
+- **Import from a photo (optional).** With `ANTHROPIC_API_KEY` set, the import page can read a photo of
+  a panel schedule with Anthropic's Claude API and fill the paste box with circuit, description, amps
+  and poles, plus a note about anything it couldn't read. Only the scaled-down photo is sent; nothing
+  is saved until the usual review. Off by default, limited per person and per day
+  (`CLAUDE_DAILY_LIMIT`), and the page says plainly when the service can't be reached. New settings:
+  `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`, `CLAUDE_MODEL`, `CLAUDE_TIMEOUT`, `CLAUDE_DAILY_LIMIT`
+  ([configuration](docs/configuration.md#import-from-a-photo-optional)).
+
 ## 1.10.0 — 2026-12-27
 
 ### Added

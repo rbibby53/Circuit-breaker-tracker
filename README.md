@@ -128,6 +128,9 @@ as a single Docker container with its data in one SQLite file.
   export reads straight back in), and review every panel and circuit that would be added or
   changed, with row-numbered problems, before anything is saved. Each panel's history shows
   the import.
+- **Import from a photo (optional, off by default):** with an Anthropic API key set, take a picture of
+  the schedule card in a panel door and the circuits are read into the same import page for you to
+  check. See [configuration](docs/configuration.md#import-from-a-photo-optional).
 - **Surge protectors** that install in breaker spaces, with or without breakers of their own.
   They are marked SPD in the panel, on PDFs and in CSV exports.
 - **Standby generators** for a site or building: size (kW), fuel, voltage, make and model.

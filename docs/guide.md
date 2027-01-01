@@ -217,5 +217,11 @@ its columns. The app's own export reads straight back in. Before anything is sav
 every panel and circuit that would be added or changed, with row-numbered problems. Each
 panel's history records the import.
 
+**From a photo:** if your admin has turned it on ([Import from a photo](configuration.md#import-from-a-photo-optional)),
+the same page has **Read a photo of a panel schedule**. Take a straight, well-lit picture of the card
+in the panel door; the circuits it can read appear in the paste box as circuit, description, amps and
+poles, with a note about anything it couldn't read. Correct them there, then match columns and review
+as usual. The photo is sent to Anthropic to be read and is not kept by this app.
+
 A good way to start a large site: export one panel, fill in the rest of the building in the
 same columns in a spreadsheet, and import it.

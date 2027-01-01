@@ -11,6 +11,8 @@ import { withSettings, type StartupConfig } from './config';
 import type { DB } from './db';
 import { HttpError } from './errors';
 import { logRequest, LogStream, safePath, setLogger } from './log';
+import { PhotoImport, type ClaudeClient } from './photoImport';
+import { photoImportRoutes } from './routes/photoImport';
 import { accessRoutes } from './routes/access';
 import { apiTokenRoutes } from './routes/apiTokens';
 import { authRoutes, BACKCHANNEL_LOGOUT_PATH } from './routes/auth';
@@ -67,6 +69,8 @@ export async function buildApp(
     logStream?: LogStream;
     /** The real server: log the start-up summary and run scheduled jobs. Off in tests. */
     startupReport?: boolean;
+    /** Stands in for the Anthropic SDK client in tests. */
+    claudeClient?: ClaudeClient;
   } = {},
 ): Promise<FastifyInstance> {
   // Throws on an invalid environment variable, which stops startup with a clear message.
@@ -218,6 +222,7 @@ export async function buildApp(
   ssoGroupRoutes(app, db);
   searchRoutes(app, db);
   totpRoutes(app, db, config);
+  photoImportRoutes(app, db, new PhotoImport(config.claude, opts.claudeClient));
 
   const webDist = config.webDist;
   if (webDist && fs.existsSync(path.join(webDist, 'index.html'))) {
