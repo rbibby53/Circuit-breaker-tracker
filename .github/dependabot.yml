@@ -12,6 +12,11 @@ updates:
       # One PR for routine minor/patch updates; majors arrive separately.
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # The root stays on TypeScript 6 until typescript-eslint supports 7 (see CONTRIBUTING.md).
+      # Remove this then. Minor and patch updates still arrive for every package.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -24,6 +29,7 @@ updates:
     schedule:
       interval: monthly
     ignore:
-      # Move between Node majors by hand, to long-term-support releases only (even numbers).
+      # Move between Node majors by hand, once the new one is a long-term-support release.
+      # From 27 on, that is every major, not only even numbers.
       - dependency-name: node
         update-types: ['version-update:semver-major']
