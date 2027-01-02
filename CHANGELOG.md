@@ -4,6 +4,12 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+## 1.11.1 — 2027-01-02
+
+### Changed
+
+- Updated the app's fonts. Arrows now look the same on every device, and the font files are smaller.
+
 ## 1.11.0 — 2027-01-02
 
 ### Added
