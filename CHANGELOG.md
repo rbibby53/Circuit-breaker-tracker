@@ -4,6 +4,8 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
 
 ## Unreleased
 
+## 1.11.0 — 2027-01-02
+
 ### Added
 
 - **Import from a photo (optional).** With `ANTHROPIC_API_KEY` set, the import page can read a photo of
@@ -13,6 +15,10 @@ Notable changes to Circuit Breaker Tracker. Versions follow [semantic versioning
   (`CLAUDE_DAILY_LIMIT`), and the page says plainly when the service can't be reached. New settings:
   `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`, `CLAUDE_MODEL`, `CLAUDE_TIMEOUT`, `CLAUDE_DAILY_LIMIT`
   ([configuration](docs/configuration.md#import-from-a-photo-optional)).
+
+### Changed
+
+- Updated dependencies, including the library that sends email (Nodemailer 11.4.1).
 
 ## 1.10.0 — 2026-12-27
 
